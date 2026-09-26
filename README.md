@@ -18,15 +18,15 @@ A clean, responsive movie/TV browser inspired by the supplied wireframe.
 npm install
 ```
 
-3. Copy `.env.example` to `.env`.
-4. Replace:
+3. Replace:
 
 ```env
 VITE_TMDB_API_KEY=[insert key]
 ```
 
 with your TMDB API Read Access Token.
-5. Start:
+
+4. Start:
 
 ```bash
 npm run dev
@@ -46,6 +46,3 @@ The app uses TMDB's popular movie/TV endpoints and TMDB search. It uses the API'
 - Error state for missing API key
 - Title details modal
 - Mobile-responsive layout
-- TMDB attribution notice
-
-For a production app, keep credentials in environment configuration and review TMDB's current API terms/attribution requirements.
