@@ -39,14 +39,6 @@ function getTitle(item, type) {
   return type === "movie" ? item.title : item.name;
 }
 
-function getDate(item, type) {
-  return type === "movie" ? item.release_date : item.first_air_date;
-}
-
-function formatYear(date) {
-  return date ? date.slice(0, 4) : "—";
-}
-
 function MediaCard({ item, type, onOpen }) {
   const title = getTitle(item, type);
 
@@ -71,62 +63,12 @@ function MediaCard({ item, type, onOpen }) {
             <Play size={16} fill="currentColor" />
           </span>
         </div>
-
-        <span className="rating">
-          <Star size={12} fill="currentColor" />
-          {item.vote_average ? item.vote_average.toFixed(1) : "NR"}
-        </span>
       </div>
 
       <div className="card-copy">
         <h3>{title}</h3>
-        <p>{formatYear(getDate(item, type))}</p>
       </div>
     </button>
-  );
-}
-
-function DetailsModal({ item, type, onClose }) {
-  if (!item) return null;
-
-  const title = getTitle(item, type);
-  const date = getDate(item, type);
-  const description = item.overview || "No overview is available for this title.";
-
-  return (
-    <div className="modal-backdrop" onMouseDown={onClose}>
-      <div className="modal" onMouseDown={(event) => event.stopPropagation()}>
-        <button className="modal-close" onClick={onClose} aria-label="Close">
-          <X size={20} />
-        </button>
-
-        <div
-          className="modal-art"
-          style={
-            item.backdrop_path
-              ? { backgroundImage: `url(${BACKDROP_BASE}${item.backdrop_path})` }
-              : undefined
-          }
-        >
-          <div className="modal-art-shade" />
-          <div className="modal-title">
-            <span className="eyebrow">{type === "movie" ? "Movie" : "TV Series"}</span>
-            <h2>{title}</h2>
-          </div>
-        </div>
-
-        <div className="modal-body">
-          <div className="detail-meta">
-            <span>{formatYear(date)}</span>
-            <span>•</span>
-            <span>
-              <Star size={14} fill="currentColor" /> {item.vote_average?.toFixed(1) || "NR"}
-            </span>
-          </div>
-          <p>{description}</p>
-        </div>
-      </div>
-    </div>
   );
 }
 
@@ -156,33 +98,6 @@ export default function App() {
       setError(err.message);
       setItems([]);
       setFeatured(null);
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  async function searchContent() {
-    if (!query.trim()) {
-      setSearchMode(false);
-      loadContent();
-      return;
-    }
-
-    setLoading(true);
-    setSearchMode(true);
-    setError("");
-
-    try {
-      const data = await tmdbFetch(`/search/${type}`, {
-        query: query.trim(),
-        page: 1,
-        include_adult: "false",
-      });
-      setItems(data.results || []);
-      setFeatured(null);
-    } catch (err) {
-      setError(err.message);
-      setItems([]);
     } finally {
       setLoading(false);
     }
@@ -223,67 +138,7 @@ export default function App() {
             TV Shows
           </button>
         </nav>
-
-        <form
-          className="search"
-          onSubmit={(event) => {
-            event.preventDefault();
-            searchContent();
-          }}
-        >
-          <Search size={17} />
-          <input
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder={`Search ${type === "movie" ? "movies" : "TV shows"}...`}
-            aria-label="Search"
-          />
-          {query && (
-            <button
-              type="button"
-              className="clear-search"
-              onClick={() => {
-                setQuery("");
-                setSearchMode(false);
-                loadContent();
-              }}
-              aria-label="Clear search"
-            >
-              <X size={15} />
-            </button>
-          )}
-        </form>
       </header>
-
-      {featured && !searchMode && (
-        <section className="hero">
-          <div
-            className="hero-background"
-            style={
-              featured.backdrop_path
-                ? { backgroundImage: `url(${BACKDROP_BASE}${featured.backdrop_path})` }
-                : undefined
-            }
-          />
-          <div className="hero-gradient" />
-          <div className="hero-content">
-            <div className="hero-copy">
-              <span className="eyebrow">Trending now</span>
-              <h1>{getTitle(featured, type)}</h1>
-              <div className="hero-meta">
-                <span>{formatYear(getDate(featured, type))}</span>
-                <span>•</span>
-                <span><Star size={14} fill="currentColor" /> {featured.vote_average?.toFixed(1)}</span>
-              </div>
-              <p>{featured.overview || "Discover something worth watching tonight."}</p>
-              <button className="primary-button" onClick={() => setSelected(featured)}>
-                <Play size={16} fill="currentColor" />
-                View details
-              </button>
-            </div>
-          </div>
-        </section>
-      )}
 
       <main className="content">
         <div className="section-heading">
@@ -343,8 +198,6 @@ export default function App() {
           <span>This product uses the TMDB API but is not endorsed or certified by TMDB.</span>
         </footer>
       </main>
-
-      <DetailsModal item={selected} type={type} onClose={() => setSelected(null)} />
     </div>
   );
 }
