@@ -86,6 +86,50 @@ function MediaCard({ item, type, onOpen }) {
   );
 }
 
+function DetailsModal({ item, type, onClose }) {
+  if (!item) return null;
+
+  const title = getTitle(item, type);
+  const date = getDate(item, type);
+  const description = item.overview || "No overview is available for this title.";
+
+  return (
+    <div className="modal-backdrop" onMouseDown={onClose}>
+      <div className="modal" onMouseDown={(event) => event.stopPropagation()}>
+        <button className="modal-close" onClick={onClose} aria-label="Close">
+          <X size={20} />
+        </button>
+
+        <div
+          className="modal-art"
+          style={
+            item.backdrop_path
+              ? { backgroundImage: `url(${BACKDROP_BASE}${item.backdrop_path})` }
+              : undefined
+          }
+        >
+          <div className="modal-art-shade" />
+          <div className="modal-title">
+            <span className="eyebrow">{type === "movie" ? "Movie" : "TV Series"}</span>
+            <h2>{title}</h2>
+          </div>
+        </div>
+
+        <div className="modal-body">
+          <div className="detail-meta">
+            <span>{formatYear(date)}</span>
+            <span>•</span>
+            <span>
+              <Star size={14} fill="currentColor" /> {item.vote_average?.toFixed(1) || "NR"}
+            </span>
+          </div>
+          <p>{description}</p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function App() {
   const [type, setType] = useState("movie");
   const [items, setItems] = useState([]);
@@ -212,6 +256,8 @@ export default function App() {
           <span>This product uses the TMDB API but is not endorsed or certified by TMDB.</span>
         </footer>
       </main>
+
+      <DetailsModal item={selected} type={type} onClose={() => setSelected(null)} />
     </div>
   );
 }
