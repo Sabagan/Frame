@@ -39,6 +39,14 @@ function getTitle(item, type) {
   return type === "movie" ? item.title : item.name;
 }
 
+function getDate(item, type) {
+  return type === "movie" ? item.release_date : item.first_air_date;
+}
+
+function formatYear(date) {
+  return date ? date.slice(0, 4) : "—";
+}
+
 function MediaCard({ item, type, onOpen }) {
   const title = getTitle(item, type);
 
@@ -67,6 +75,7 @@ function MediaCard({ item, type, onOpen }) {
 
       <div className="card-copy">
         <h3>{title}</h3>
+        <p>{formatYear(getDate(item, type))}</p>
       </div>
     </button>
   );
