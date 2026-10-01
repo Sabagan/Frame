@@ -71,6 +71,11 @@ function MediaCard({ item, type, onOpen }) {
             <Play size={16} fill="currentColor" />
           </span>
         </div>
+
+        <span className="rating">
+          <Star size={12} fill="currentColor" />
+          {item.vote_average ? item.vote_average.toFixed(1) : "NR"}
+        </span>
       </div>
 
       <div className="card-copy">
