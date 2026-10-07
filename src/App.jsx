@@ -631,27 +631,28 @@ export default function App() {
         isDark ? "dark-mode" : "light-mode"
       }`}
     >
-      <header className="topbar">
-        <a
-          className="brand"
-          href="#"
-          aria-label="Frame home"
-        >
-          <span className="brand-mark">
-            <Sparkles size={17} />
-          </span>
+    <header className="topbar">
+      {/* Left */}
+      <a
+        className="brand"
+        href="#"
+        aria-label="Frame home"
+      >
+        <span className="brand-mark">
+          <Sparkles size={17} />
+        </span>
 
-          <span>frame</span>
-        </a>
+        <span>frame</span>
+      </a>
 
+      {/* Middle */}
+      <div className="topbar-center">
         <nav
           className="type-switcher"
           aria-label="Content type"
         >
           <button
-            className={
-              type === "movie" ? "active" : ""
-            }
+            className={type === "movie" ? "active" : ""}
             onClick={() => setType("movie")}
           >
             <Film size={16} />
@@ -659,36 +660,13 @@ export default function App() {
           </button>
 
           <button
-            className={
-              type === "tv" ? "active" : ""
-            }
+            className={type === "tv" ? "active" : ""}
             onClick={() => setType("tv")}
           >
             <Tv size={16} />
             TV Shows
           </button>
         </nav>
-
-        <button
-          className="theme-toggle"
-          onClick={() => {
-            setTheme((current) => {
-              if (current === "dark") return "light";
-              if (current === "light") return "auto";
-              return "dark";
-            });
-          }}
-          aria-label={`Theme: ${theme}. Click to change.`}
-          title={`Theme: ${theme}`}
-        >
-          {theme === "dark" && <Moon size={18} />}
-
-          {theme === "light" && <Sun size={18} />}
-
-          {theme === "auto" && (
-            <span className="auto-icon">A</span>
-          )}
-        </button>
 
         <form
           className="search"
@@ -698,12 +676,16 @@ export default function App() {
           }}
         >
           <Search size={17} />
+
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder={`Search ${type === "movie" ? "movies" : "TV shows"}...`}
+            placeholder={`Search ${
+              type === "movie" ? "movies" : "TV shows"
+            }...`}
             aria-label="Search"
           />
+
           {query && (
             <button
               type="button"
@@ -719,8 +701,30 @@ export default function App() {
             </button>
           )}
         </form>
+      </div>
 
-      </header>
+      {/* Right */}
+      <button
+        className="theme-toggle"
+        onClick={() => {
+          setTheme((current) => {
+            if (current === "dark") return "light";
+            if (current === "light") return "auto";
+            return "dark";
+          });
+        }}
+        aria-label={`Theme: ${theme}. Click to change.`}
+        title={`Theme: ${theme}`}
+      >
+        {theme === "dark" && <Moon size={18} />}
+
+        {theme === "light" && <Sun size={18} />}
+
+        {theme === "auto" && (
+          <span className="auto-icon">A</span>
+        )}
+      </button>
+    </header>
 
       {featured && !searchMode && (
         <section className="hero">
