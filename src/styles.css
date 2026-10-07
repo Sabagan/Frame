@@ -959,6 +959,39 @@ footer span:first-child {
   margin-top: 0;
 }
 
+
+/* =========================
+   LANGUAGES
+========================= */
+
+.languages-section {
+  margin-top: 28px;
+  padding-top: 22px;
+  border-top: 1px solid var(--border);
+}
+
+.languages-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.language-pill {
+  display: inline-flex;
+  align-items: center;
+
+  padding: 7px 11px;
+
+  border: 1px solid var(--border);
+  border-radius: 8px;
+
+  background: var(--surface-2);
+  color: var(--text);
+
+  font-size: 12px;
+  font-weight: 600;
+}
+
 /* =========================
    PRODUCTION
 ========================= */

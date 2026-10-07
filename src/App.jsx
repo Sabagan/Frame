@@ -316,6 +316,26 @@ function DetailsModal({ item, type, onClose }) {
           {/* Description */}
           <p>{description}</p>
 
+          {/* Languages */}
+          {!detailsLoading && details?.spoken_languages?.length > 0 && (
+            <div className="languages-section">
+              <span className="production-label">
+                Languages
+              </span>
+
+              <div className="languages-list">
+                {details.spoken_languages.map((language) => (
+                  <span
+                    className="language-pill"
+                    key={language.iso_639_1}
+                  >
+                    {language.english_name || language.name}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* Production */}
           {!detailsLoading && productionCompanies.length > 0 && (
             <div className="production-section">
