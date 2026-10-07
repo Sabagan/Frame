@@ -89,16 +89,84 @@ function MediaCard({ item, type, onOpen }) {
 }
 
 function DetailsModal({ item, type, onClose }) {
+  const [trailer, setTrailer] = useState(null);
+  const [trailerLoading, setTrailerLoading] = useState(true);
+
+  useEffect(() => {
+    if (!item) return;
+
+    let cancelled = false;
+
+    async function loadTrailer() {
+      setTrailerLoading(true);
+      setTrailer(null);
+
+      try {
+        const data = await tmdbFetch(
+          `/${type}/${item.id}/videos`,
+          {}
+        );
+
+        const videos = data.results || [];
+
+        // Prefer an official YouTube trailer.
+        const officialTrailer =
+          videos.find(
+            (video) =>
+              video.site === "YouTube" &&
+              video.type === "Trailer" &&
+              video.official
+          ) ||
+          videos.find(
+            (video) =>
+              video.site === "YouTube" &&
+              video.type === "Trailer"
+          ) ||
+          videos.find(
+            (video) =>
+              video.site === "YouTube" &&
+              video.type === "Teaser"
+          );
+
+        if (!cancelled) {
+          setTrailer(officialTrailer || null);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setTrailer(null);
+        }
+      } finally {
+        if (!cancelled) {
+          setTrailerLoading(false);
+        }
+      }
+    }
+
+    loadTrailer();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [item, type]);
+
   if (!item) return null;
 
   const title = getTitle(item, type);
   const date = getDate(item, type);
-  const description = item.overview || "No overview is available for this title.";
+  const description =
+    item.overview || "No overview is available for this title.";
 
   return (
     <div className="modal-backdrop" onMouseDown={onClose}>
-      <div className="modal" onMouseDown={(event) => event.stopPropagation()}>
-        <button className="modal-close" onClick={onClose} aria-label="Close">
+      <div
+        className="modal"
+        onMouseDown={(event) => event.stopPropagation()}
+      >
+        <button
+          className="modal-close"
+          onClick={onClose}
+          aria-label="Close"
+        >
           <X size={20} />
         </button>
 
@@ -106,25 +174,60 @@ function DetailsModal({ item, type, onClose }) {
           className="modal-art"
           style={
             item.backdrop_path
-              ? { backgroundImage: `url(${BACKDROP_BASE}${item.backdrop_path})` }
+              ? {
+                  backgroundImage: `url(${BACKDROP_BASE}${item.backdrop_path})`,
+                }
               : undefined
           }
         >
           <div className="modal-art-shade" />
+
           <div className="modal-title">
-            <span className="eyebrow">{type === "movie" ? "Movie" : "TV Series"}</span>
+            <span className="eyebrow">
+              {type === "movie" ? "Movie" : "TV Series"}
+            </span>
+
             <h2>{title}</h2>
           </div>
         </div>
 
         <div className="modal-body">
+          <div className="trailer-section">
+            <span className="trailer-label">Trailer</span>
+
+            {trailerLoading ? (
+              <div className="trailer-placeholder">
+                <div className="trailer-spinner" />
+                <span>Loading trailer...</span>
+              </div>
+            ) : trailer ? (
+              <div className="trailer-player">
+                <iframe
+                  src={`https://www.youtube.com/embed/${trailer.key}`}
+                  title={`${title} trailer`}
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                  allowFullScreen
+                />
+              </div>
+            ) : (
+              <div className="trailer-placeholder">
+                <Play size={22} />
+                <span>No trailer available</span>
+              </div>
+            )}
+          </div>
+
           <div className="detail-meta">
             <span>{formatYear(date)}</span>
+
             <span>•</span>
+
             <span>
-              <Star size={14} fill="currentColor" /> {item.vote_average?.toFixed(1) || "NR"}
+              <Star size={14} fill="currentColor" />
+              {item.vote_average?.toFixed(1) || "NR"}
             </span>
           </div>
+
           <p>{description}</p>
         </div>
       </div>
