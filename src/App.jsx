@@ -8,6 +8,8 @@ import {
   ChevronRight,
   Play,
   X,
+  Sun,
+  Moon,
 } from "lucide-react";
 
 const API_BASE = "https://api.themoviedb.org/3";
@@ -139,7 +141,19 @@ export default function App() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [selected, setSelected] = useState(null);
+  const [darkMode, setDarkMode] = useState(() => {
+    const savedTheme = localStorage.getItem("frame-theme");
 
+    if (savedTheme) {
+      return savedTheme === "dark";
+    }
+
+    return true;
+  });
+  useEffect(() => {
+    localStorage.setItem("frame-theme", darkMode ? "dark" : "light");
+  }, [darkMode]);
+  
   const endpoint = type === "movie" ? "/movie/popular" : "/tv/popular";
   const heading = type === "movie" ? "Popular movies" : "Popular TV shows";
 
@@ -173,10 +187,12 @@ export default function App() {
   );
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell ${darkMode ? "dark-mode" : "light-mode"}`}>
       <header className="topbar">
         <a className="brand" href="#" aria-label="Frame home">
-          <span className="brand-mark"><Sparkles size={17} /></span>
+          <span className="brand-mark">
+            <Sparkles size={17} />
+          </span>
           <span>frame</span>
         </a>
 
@@ -188,6 +204,7 @@ export default function App() {
             <Film size={16} />
             Movies
           </button>
+
           <button
             className={type === "tv" ? "active" : ""}
             onClick={() => setType("tv")}
@@ -196,6 +213,15 @@ export default function App() {
             TV Shows
           </button>
         </nav>
+
+        <button
+          className="theme-toggle"
+          onClick={() => setDarkMode((current) => !current)}
+          aria-label={darkMode ? "Switch to light mode" : "Switch to dark mode"}
+          title={darkMode ? "Light mode" : "Dark mode"}
+        >
+          {darkMode ? <Moon size={18} /> : <Sun size={18} />}
+        </button>
       </header>
 
       <main className="content">
