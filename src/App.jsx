@@ -22,7 +22,11 @@ async function tmdbFetch(path, params = {}) {
     throw new Error("TMDB API key is missing. Add it to your .env file.");
   }
 
-  const query = new URLSearchParams({ language: "en-US", ...params });
+  const query = new URLSearchParams({
+    language: "en-US",
+    ...params,
+  });
+
   const response = await fetch(`${API_BASE}${path}?${query}`, {
     headers: {
       Authorization: `Bearer ${API_KEY}`,
@@ -53,7 +57,11 @@ function MediaCard({ item, type, onOpen }) {
   const title = getTitle(item, type);
 
   return (
-    <button className="media-card" onClick={() => onOpen(item)} aria-label={`Open ${title}`}>
+    <button
+      className="media-card"
+      onClick={() => onOpen(item)}
+      aria-label={`Open ${title}`}
+    >
       <div className="poster-wrap">
         {item.poster_path ? (
           <img
@@ -91,9 +99,14 @@ function MediaCard({ item, type, onOpen }) {
 function DetailsModal({ item, type, onClose }) {
   const [trailer, setTrailer] = useState(null);
   const [trailerLoading, setTrailerLoading] = useState(true);
+
   const [details, setDetails] = useState(null);
   const [detailsLoading, setDetailsLoading] = useState(true);
 
+  const [cast, setCast] = useState([]);
+  const [castLoading, setCastLoading] = useState(true);
+
+  // Load full title details
   useEffect(() => {
     if (!item) return;
 
@@ -126,6 +139,7 @@ function DetailsModal({ item, type, onClose }) {
     };
   }, [item, type]);
 
+  // Load trailer
   useEffect(() => {
     if (!item) return;
 
@@ -139,7 +153,7 @@ function DetailsModal({ item, type, onClose }) {
         const data = await tmdbFetch(`/${type}/${item.id}/videos`);
         const videos = data.results || [];
 
-        const officialTrailer =
+        const selectedTrailer =
           videos.find(
             (video) =>
               video.site === "YouTube" &&
@@ -158,7 +172,7 @@ function DetailsModal({ item, type, onClose }) {
           );
 
         if (!cancelled) {
-          setTrailer(officialTrailer || null);
+          setTrailer(selectedTrailer || null);
         }
       } catch (err) {
         if (!cancelled) {
@@ -178,10 +192,45 @@ function DetailsModal({ item, type, onClose }) {
     };
   }, [item, type]);
 
+  // Load cast
+  useEffect(() => {
+    if (!item) return;
+
+    let cancelled = false;
+
+    async function loadCast() {
+      setCastLoading(true);
+      setCast([]);
+
+      try {
+        const data = await tmdbFetch(`/${type}/${item.id}/credits`);
+
+        if (!cancelled) {
+          setCast((data.cast || []).slice(0, 12));
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setCast([]);
+        }
+      } finally {
+        if (!cancelled) {
+          setCastLoading(false);
+        }
+      }
+    }
+
+    loadCast();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [item, type]);
+
   if (!item) return null;
 
   const title = getTitle(item, type);
   const date = getDate(item, type);
+
   const description =
     item.overview || "No overview is available for this title.";
 
@@ -226,6 +275,7 @@ function DetailsModal({ item, type, onClose }) {
         </div>
 
         <div className="modal-body">
+          {/* Trailer */}
           <div className="trailer-section">
             <span className="trailer-label">Trailer</span>
 
@@ -251,6 +301,7 @@ function DetailsModal({ item, type, onClose }) {
             )}
           </div>
 
+          {/* Year + Rating */}
           <div className="detail-meta">
             <span>{formatYear(date)}</span>
 
@@ -262,8 +313,10 @@ function DetailsModal({ item, type, onClose }) {
             </span>
           </div>
 
+          {/* Description */}
           <p>{description}</p>
 
+          {/* Production */}
           {!detailsLoading && productionCompanies.length > 0 && (
             <div className="production-section">
               <span className="production-label">
@@ -289,6 +342,48 @@ function DetailsModal({ item, type, onClose }) {
               </div>
             </div>
           )}
+
+          {/* Cast */}
+          {!castLoading && cast.length > 0 && (
+            <div className="cast-section">
+              <span className="production-label">
+                Cast
+              </span>
+
+              <div className="cast-grid">
+                {cast.map((person) => (
+                  <div
+                    className="cast-card"
+                    key={person.id}
+                  >
+                    <div className="cast-photo">
+                      {person.profile_path ? (
+                        <img
+                          src={`${IMAGE_BASE}${person.profile_path}`}
+                          alt={person.name}
+                          loading="lazy"
+                        />
+                      ) : (
+                        <div className="cast-photo-fallback">
+                          <span>
+                            {person.name?.charAt(0) || "?"}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="cast-copy">
+                      <strong>{person.name}</strong>
+
+                      {person.character && (
+                        <span>{person.character}</span>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>
@@ -304,18 +399,23 @@ export default function App() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [selected, setSelected] = useState(null);
+
   const [theme, setTheme] = useState(() => {
     return localStorage.getItem("frame-theme") || "auto";
   });
 
   const [systemPrefersDark, setSystemPrefersDark] = useState(
-    () => window.matchMedia("(prefers-color-scheme: dark)").matches
+    () =>
+      window.matchMedia &&
+      window.matchMedia("(prefers-color-scheme: dark)").matches
   );
 
+  // Save theme preference
   useEffect(() => {
     localStorage.setItem("frame-theme", theme);
   }, [theme]);
 
+  // Lock page scrolling while modal is open
   useEffect(() => {
     if (selected) {
       document.body.classList.add("modal-open");
@@ -327,10 +427,12 @@ export default function App() {
       document.body.classList.remove("modal-open");
     };
   }, [selected]);
-  
 
+  // Watch system theme changes when using Auto
   useEffect(() => {
-    const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
+    const mediaQuery = window.matchMedia(
+      "(prefers-color-scheme: dark)"
+    );
 
     const handleChange = (event) => {
       setSystemPrefersDark(event.matches);
@@ -344,18 +446,30 @@ export default function App() {
   }, []);
 
   const isDark =
-    theme === "dark" || (theme === "auto" && systemPrefersDark);
-  
-  const endpoint = type === "movie" ? "/movie/popular" : "/tv/popular";
-  const heading = type === "movie" ? "Popular movies" : "Popular TV shows";
+    theme === "dark" ||
+    (theme === "auto" && systemPrefersDark);
+
+  const endpoint =
+    type === "movie"
+      ? "/movie/popular"
+      : "/tv/popular";
+
+  const heading =
+    type === "movie"
+      ? "Popular movies"
+      : "Popular TV shows";
 
   async function loadContent() {
     setLoading(true);
     setError("");
 
     try {
-      const data = await tmdbFetch(endpoint, { page: 1 });
+      const data = await tmdbFetch(endpoint, {
+        page: 1,
+      });
+
       const results = data.results || [];
+
       setItems(results);
       setFeatured(results[0] || null);
     } catch (err) {
@@ -374,23 +488,42 @@ export default function App() {
   }, [type]);
 
   const visibleItems = useMemo(
-    () => items.filter((item) => item.poster_path || item.backdrop_path),
+    () =>
+      items.filter(
+        (item) =>
+          item.poster_path ||
+          item.backdrop_path
+      ),
     [items]
   );
 
   return (
-    <div className={`app-shell ${isDark ? "dark-mode" : "light-mode"}`}>
+    <div
+      className={`app-shell ${
+        isDark ? "dark-mode" : "light-mode"
+      }`}
+    >
       <header className="topbar">
-        <a className="brand" href="#" aria-label="Frame home">
+        <a
+          className="brand"
+          href="#"
+          aria-label="Frame home"
+        >
           <span className="brand-mark">
             <Sparkles size={17} />
           </span>
+
           <span>frame</span>
         </a>
 
-        <nav className="type-switcher" aria-label="Content type">
+        <nav
+          className="type-switcher"
+          aria-label="Content type"
+        >
           <button
-            className={type === "movie" ? "active" : ""}
+            className={
+              type === "movie" ? "active" : ""
+            }
             onClick={() => setType("movie")}
           >
             <Film size={16} />
@@ -398,7 +531,9 @@ export default function App() {
           </button>
 
           <button
-            className={type === "tv" ? "active" : ""}
+            className={
+              type === "tv" ? "active" : ""
+            }
             onClick={() => setType("tv")}
           >
             <Tv size={16} />
@@ -419,20 +554,38 @@ export default function App() {
           title={`Theme: ${theme}`}
         >
           {theme === "dark" && <Moon size={18} />}
+
           {theme === "light" && <Sun size={18} />}
-          {theme === "auto" && <span className="auto-icon">A</span>}
+
+          {theme === "auto" && (
+            <span className="auto-icon">A</span>
+          )}
         </button>
       </header>
 
       <main className="content">
         <div className="section-heading">
           <div>
-            <span className="eyebrow">{searchMode ? "Search results" : "Discover"}</span>
-            <h2>{searchMode ? `Results for “${query}”` : heading}</h2>
+            <span className="eyebrow">
+              {searchMode
+                ? "Search results"
+                : "Discover"}
+            </span>
+
+            <h2>
+              {searchMode
+                ? `Results for “${query}”`
+                : heading}
+            </h2>
           </div>
+
           {!searchMode && (
-            <button className="text-button" onClick={loadContent}>
-              Refresh <ChevronRight size={16} />
+            <button
+              className="text-button"
+              onClick={loadContent}
+            >
+              Refresh
+              <ChevronRight size={16} />
             </button>
           )}
         </div>
@@ -441,21 +594,35 @@ export default function App() {
           <div className="error-card">
             <div>
               <strong>Connect to TMDB</strong>
+
               <p>{error}</p>
+
               <p className="error-hint">
-                Add <code>VITE_TMDB_API_KEY=[insert key]</code> to your <code>.env</code> file, then restart the dev server.
+                Add{" "}
+                <code>
+                  VITE_TMDB_API_KEY=[insert key]
+                </code>{" "}
+                to your <code>.env</code> file, then
+                restart the dev server.
               </p>
             </div>
           </div>
         ) : loading ? (
           <div className="media-grid">
-            {Array.from({ length: 8 }).map((_, index) => (
-              <div className="skeleton-card" key={index}>
-                <div className="skeleton-poster" />
-                <div className="skeleton-line wide" />
-                <div className="skeleton-line" />
-              </div>
-            ))}
+            {Array.from({ length: 8 }).map(
+              (_, index) => (
+                <div
+                  className="skeleton-card"
+                  key={index}
+                >
+                  <div className="skeleton-poster" />
+
+                  <div className="skeleton-line wide" />
+
+                  <div className="skeleton-line" />
+                </div>
+              )
+            )}
           </div>
         ) : visibleItems.length ? (
           <div className="media-grid">
@@ -471,7 +638,9 @@ export default function App() {
         ) : (
           <div className="empty-state">
             <Search size={28} />
+
             <h3>No titles found</h3>
+
             <p>Try another search.</p>
           </div>
         )}
@@ -479,11 +648,18 @@ export default function App() {
         <footer>
           <span>Frame</span>
           <span>•</span>
-          <span>This product uses the TMDB API but is not endorsed or certified by TMDB.</span>
+          <span>
+            This product uses the TMDB API but is not
+            endorsed or certified by TMDB.
+          </span>
         </footer>
       </main>
 
-      <DetailsModal item={selected} type={type} onClose={() => setSelected(null)} />
+      <DetailsModal
+        item={selected}
+        type={type}
+        onClose={() => setSelected(null)}
+      />
     </div>
   );
 }
