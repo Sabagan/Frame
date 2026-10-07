@@ -722,6 +722,36 @@ export default function App() {
 
       </header>
 
+      {featured && !searchMode && (
+        <section className="hero">
+          <div
+            className="hero-background"
+            style={
+              featured.backdrop_path
+                ? { backgroundImage: `url(${BACKDROP_BASE}${featured.backdrop_path})` }
+                : undefined
+            }
+          />
+          <div className="hero-gradient" />
+          <div className="hero-content">
+            <div className="hero-copy">
+              <span className="eyebrow">Trending now</span>
+              <h1>{getTitle(featured, type)}</h1>
+              <div className="hero-meta">
+                <span>{formatYear(getDate(featured, type))}</span>
+                <span>•</span>
+                <span><Star size={14} fill="currentColor" /> {featured.vote_average?.toFixed(1)}</span>
+              </div>
+              <p>{featured.overview || "Discover something worth watching tonight."}</p>
+              <button className="primary-button" onClick={() => setSelected(featured)}>
+                <Play size={16} fill="currentColor" />
+                View details
+              </button>
+            </div>
+          </div>
+        </section>
+      )}
+
       <main className="content">
         <div className="section-heading">
           <div>
