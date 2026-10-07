@@ -582,6 +582,33 @@ export default function App() {
     }
   }
 
+  async function searchContent() {
+    if (!query.trim()) {
+      setSearchMode(false);
+      loadContent();
+      return;
+    }
+
+    setLoading(true);
+    setSearchMode(true);
+    setError("");
+
+    try {
+      const data = await tmdbFetch(`/search/${type}`, {
+        query: query.trim(),
+        page: 1,
+        include_adult: "false",
+      });
+      setItems(data.results || []);
+      setFeatured(null);
+    } catch (err) {
+      setError(err.message);
+      setItems([]);
+    } finally {
+      setLoading(false);
+    }
+  }
+
   useEffect(() => {
     setQuery("");
     setSearchMode(false);
@@ -662,6 +689,37 @@ export default function App() {
             <span className="auto-icon">A</span>
           )}
         </button>
+
+        <form
+          className="search"
+          onSubmit={(event) => {
+            event.preventDefault();
+            searchContent();
+          }}
+        >
+          <Search size={17} />
+          <input
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder={`Search ${type === "movie" ? "movies" : "TV shows"}...`}
+            aria-label="Search"
+          />
+          {query && (
+            <button
+              type="button"
+              className="clear-search"
+              onClick={() => {
+                setQuery("");
+                setSearchMode(false);
+                loadContent();
+              }}
+              aria-label="Clear search"
+            >
+              <X size={15} />
+            </button>
+          )}
+        </form>
+
       </header>
 
       <main className="content">
