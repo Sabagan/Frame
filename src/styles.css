@@ -103,7 +103,7 @@ input:focus-visible {
   place-items: center;
   border-radius: 9px;
   background: var(--accent);
-  color: #fff;
+  color: #030303;
 }
 
 .type-switcher {
