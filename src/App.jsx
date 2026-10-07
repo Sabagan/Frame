@@ -91,6 +91,40 @@ function MediaCard({ item, type, onOpen }) {
 function DetailsModal({ item, type, onClose }) {
   const [trailer, setTrailer] = useState(null);
   const [trailerLoading, setTrailerLoading] = useState(true);
+  const [details, setDetails] = useState(null);
+  const [detailsLoading, setDetailsLoading] = useState(true);
+
+  useEffect(() => {
+    if (!item) return;
+
+    let cancelled = false;
+
+    async function loadDetails() {
+      setDetailsLoading(true);
+
+      try {
+        const data = await tmdbFetch(`/${type}/${item.id}`);
+
+        if (!cancelled) {
+          setDetails(data);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setDetails(null);
+        }
+      } finally {
+        if (!cancelled) {
+          setDetailsLoading(false);
+        }
+      }
+    }
+
+    loadDetails();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [item, type]);
 
   useEffect(() => {
     if (!item) return;
@@ -102,14 +136,9 @@ function DetailsModal({ item, type, onClose }) {
       setTrailer(null);
 
       try {
-        const data = await tmdbFetch(
-          `/${type}/${item.id}/videos`,
-          {}
-        );
-
+        const data = await tmdbFetch(`/${type}/${item.id}/videos`);
         const videos = data.results || [];
 
-        // Prefer an official YouTube trailer.
         const officialTrailer =
           videos.find(
             (video) =>
@@ -155,6 +184,11 @@ function DetailsModal({ item, type, onClose }) {
   const date = getDate(item, type);
   const description =
     item.overview || "No overview is available for this title.";
+
+  const productionCompanies =
+    details?.production_companies?.filter(
+      (company) => company.name
+    ) || [];
 
   return (
     <div className="modal-backdrop" onMouseDown={onClose}>
@@ -229,6 +263,32 @@ function DetailsModal({ item, type, onClose }) {
           </div>
 
           <p>{description}</p>
+
+          {!detailsLoading && productionCompanies.length > 0 && (
+            <div className="production-section">
+              <span className="production-label">
+                Production
+              </span>
+
+              <div className="production-list">
+                {productionCompanies.map((company) => (
+                  <div
+                    className="production-company"
+                    key={company.id}
+                  >
+                    {company.logo_path ? (
+                      <img
+                        src={`${IMAGE_BASE}${company.logo_path}`}
+                        alt={company.name}
+                      />
+                    ) : (
+                      <span>{company.name}</span>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>
@@ -255,6 +315,19 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem("frame-theme", theme);
   }, [theme]);
+
+  useEffect(() => {
+    if (selected) {
+      document.body.classList.add("modal-open");
+    } else {
+      document.body.classList.remove("modal-open");
+    }
+
+    return () => {
+      document.body.classList.remove("modal-open");
+    };
+  }, [selected]);
+  
 
   useEffect(() => {
     const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
