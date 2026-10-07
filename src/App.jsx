@@ -8,8 +8,6 @@ import {
   ChevronRight,
   Play,
   X,
-  Sun,
-  Moon,
 } from "lucide-react";
 
 const API_BASE = "https://api.themoviedb.org/3";
@@ -108,7 +106,7 @@ function DetailsModal({ item, type, onClose }) {
 
   const [translations, setTranslations] = useState([]);
   const [translationsLoading, setTranslationsLoading] = useState(true);
-  
+
   // Load full title details
   useEffect(() => {
     if (!item) return;
@@ -254,7 +252,7 @@ function DetailsModal({ item, type, onClose }) {
             return title;
           })
           .sort((a, b) =>
-            a.name.localeCompare(b.name)
+            (a.name || "").localeCompare(b.name || "")
           );
 
         if (!cancelled) {
@@ -327,7 +325,6 @@ function DetailsModal({ item, type, onClose }) {
         </div>
 
         <div className="modal-body">
-          {/* Trailer */}
           <div className="trailer-section">
             <span className="trailer-label">Trailer</span>
 
@@ -353,7 +350,6 @@ function DetailsModal({ item, type, onClose }) {
             )}
           </div>
 
-          {/* Year + Rating */}
           <div className="detail-meta">
             <span>{formatYear(date)}</span>
 
@@ -365,10 +361,8 @@ function DetailsModal({ item, type, onClose }) {
             </span>
           </div>
 
-          {/* Description */}
           <p>{description}</p>
 
-          {/* Languages */}
           {!detailsLoading && details?.spoken_languages?.length > 0 && (
             <div className="languages-section">
               <span className="production-label">
@@ -379,7 +373,7 @@ function DetailsModal({ item, type, onClose }) {
                 {details.spoken_languages.map((language) => (
                   <span
                     className="language-pill"
-                    key={language.iso_639_1}
+                    key={`${language.iso_639_1}-${language.name}`}
                   >
                     {language.english_name || language.name}
                   </span>
@@ -388,7 +382,6 @@ function DetailsModal({ item, type, onClose }) {
             </div>
           )}
 
-          {/* Translations */}
           {!translationsLoading && translations.length > 0 && (
             <div className="translations-section">
               <span className="production-label">
@@ -416,8 +409,7 @@ function DetailsModal({ item, type, onClose }) {
               </div>
             </div>
           )}
-          
-          {/* Production */}
+
           {!detailsLoading && productionCompanies.length > 0 && (
             <div className="production-section">
               <span className="production-label">
@@ -444,7 +436,6 @@ function DetailsModal({ item, type, onClose }) {
             </div>
           )}
 
-          {/* Cast */}
           {!castLoading && cast.length > 0 && (
             <div className="cast-section">
               <span className="production-label">
@@ -501,21 +492,6 @@ export default function App() {
   const [error, setError] = useState("");
   const [selected, setSelected] = useState(null);
 
-  const [theme, setTheme] = useState(() => {
-    return localStorage.getItem("frame-theme") || "auto";
-  });
-
-  const [systemPrefersDark, setSystemPrefersDark] = useState(
-    () =>
-      window.matchMedia &&
-      window.matchMedia("(prefers-color-scheme: dark)").matches
-  );
-
-  // Save theme preference
-  useEffect(() => {
-    localStorage.setItem("frame-theme", theme);
-  }, [theme]);
-
   // Lock page scrolling while modal is open
   useEffect(() => {
     if (selected) {
@@ -528,27 +504,6 @@ export default function App() {
       document.body.classList.remove("modal-open");
     };
   }, [selected]);
-
-  // Watch system theme changes when using Auto
-  useEffect(() => {
-    const mediaQuery = window.matchMedia(
-      "(prefers-color-scheme: dark)"
-    );
-
-    const handleChange = (event) => {
-      setSystemPrefersDark(event.matches);
-    };
-
-    mediaQuery.addEventListener("change", handleChange);
-
-    return () => {
-      mediaQuery.removeEventListener("change", handleChange);
-    };
-  }, []);
-
-  const isDark =
-    theme === "dark" ||
-    (theme === "auto" && systemPrefersDark);
 
   const endpoint =
     type === "movie"
@@ -599,11 +554,7 @@ export default function App() {
   );
 
   return (
-    <div
-      className={`app-shell ${
-        isDark ? "dark-mode" : "light-mode"
-      }`}
-    >
+    <div className="app-shell">
       <header className="topbar">
         <a
           className="brand"
@@ -641,27 +592,6 @@ export default function App() {
             TV Shows
           </button>
         </nav>
-
-        <button
-          className="theme-toggle"
-          onClick={() => {
-            setTheme((current) => {
-              if (current === "dark") return "light";
-              if (current === "light") return "auto";
-              return "dark";
-            });
-          }}
-          aria-label={`Theme: ${theme}. Click to change.`}
-          title={`Theme: ${theme}`}
-        >
-          {theme === "dark" && <Moon size={18} />}
-
-          {theme === "light" && <Sun size={18} />}
-
-          {theme === "auto" && (
-            <span className="auto-icon">A</span>
-          )}
-        </button>
       </header>
 
       <main className="content">
