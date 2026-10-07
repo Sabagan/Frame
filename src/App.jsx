@@ -106,6 +106,9 @@ function DetailsModal({ item, type, onClose }) {
   const [cast, setCast] = useState([]);
   const [castLoading, setCastLoading] = useState(true);
 
+  const [translations, setTranslations] = useState([]);
+  const [translationsLoading, setTranslationsLoading] = useState(true);
+  
   // Load full title details
   useEffect(() => {
     if (!item) return;
@@ -226,6 +229,55 @@ function DetailsModal({ item, type, onClose }) {
     };
   }, [item, type]);
 
+  // Load translations
+  useEffect(() => {
+    if (!item) return;
+
+    let cancelled = false;
+
+    async function loadTranslations() {
+      setTranslationsLoading(true);
+      setTranslations([]);
+
+      try {
+        const data = await tmdbFetch(
+          `/${type}/${item.id}/translations`
+        );
+
+        const results = (data.translations || [])
+          .filter((translation) => {
+            const title =
+              type === "movie"
+                ? translation.data?.title
+                : translation.data?.name;
+
+            return title;
+          })
+          .sort((a, b) =>
+            a.name.localeCompare(b.name)
+          );
+
+        if (!cancelled) {
+          setTranslations(results);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setTranslations([]);
+        }
+      } finally {
+        if (!cancelled) {
+          setTranslationsLoading(false);
+        }
+      }
+    }
+
+    loadTranslations();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [item, type]);
+
   if (!item) return null;
 
   const title = getTitle(item, type);
@@ -336,6 +388,35 @@ function DetailsModal({ item, type, onClose }) {
             </div>
           )}
 
+          {/* Translations */}
+          {!translationsLoading && translations.length > 0 && (
+            <div className="translations-section">
+              <span className="production-label">
+                Translations
+              </span>
+
+              <div className="translations-list">
+                {translations.map((translation) => {
+                  const translatedTitle =
+                    type === "movie"
+                      ? translation.data?.title
+                      : translation.data?.name;
+
+                  return (
+                    <span
+                      className="translation-pill"
+                      key={`${translation.iso_639_1}-${translation.iso_3166_1}`}
+                      title={translatedTitle}
+                    >
+                      {translation.english_name ||
+                        translation.name}
+                    </span>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+          
           {/* Production */}
           {!detailsLoading && productionCompanies.length > 0 && (
             <div className="production-section">

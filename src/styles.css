@@ -821,11 +821,13 @@ footer span:first-child {
 }
 
 .modal-art {
-  height: 330px;
-
   position: relative;
-
-  background: #18181c center / cover no-repeat;
+  min-height: 260px;
+  display: flex;
+  align-items: flex-end;
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
 }
 
 .modal-art-shade {
@@ -840,19 +842,21 @@ footer span:first-child {
 }
 
 .modal-title {
-  position: absolute;
-
-  left: 30px;
-  right: 30px;
-  bottom: 26px;
+  position: relative;
+  z-index: 2;
+  max-width: 100%;
+  padding: 0 28px 28px;
 }
 
 .modal-title h2 {
-  margin: 0;
-
+  margin: 4px 0 0;
+  color: #fff;
   font-family: Manrope, sans-serif;
-  font-size: 38px;
-  letter-spacing: -0.04em;
+  font-size: clamp(26px, 4vw, 42px);
+  font-weight: 800;
+  line-height: 1.08;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .modal-body {
@@ -1400,16 +1404,6 @@ footer span:first-child {
     height: 250px;
   }
 
-  .modal-title {
-    left: 20px;
-    right: 20px;
-    bottom: 20px;
-  }
-
-  .modal-title h2 {
-    font-size: 28px;
-  }
-
   .modal-body {
     padding: 0 20px 24px;
   }
@@ -1425,4 +1419,36 @@ footer span:first-child {
   .cast-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+
+/* =========================
+   TRANSLATIONS
+========================= */
+
+.translations-section {
+  margin-top: 28px;
+  padding-top: 22px;
+  border-top: 1px solid var(--border);
+}
+
+.translations-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.translation-pill {
+  display: inline-flex;
+  align-items: center;
+
+  padding: 7px 11px;
+
+  border: 1px solid var(--border);
+  border-radius: 8px;
+
+  background: var(--surface-2);
+  color: var(--text);
+
+  font-size: 12px;
+  font-weight: 600;
 }
