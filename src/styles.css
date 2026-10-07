@@ -626,3 +626,10 @@ footer span:first-child { color: #929298; font-weight: 700; }
 .light-mode .detail-meta {
   color: #55555d;
 }
+
+.auto-icon {
+  font-family: Manrope, sans-serif;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1;
+}

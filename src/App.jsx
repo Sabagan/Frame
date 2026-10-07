@@ -141,18 +141,34 @@ export default function App() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [selected, setSelected] = useState(null);
-  const [darkMode, setDarkMode] = useState(() => {
-    const savedTheme = localStorage.getItem("frame-theme");
-
-    if (savedTheme) {
-      return savedTheme === "dark";
-    }
-
-    return true;
+  const [theme, setTheme] = useState(() => {
+    return localStorage.getItem("frame-theme") || "auto";
   });
+
+  const [systemPrefersDark, setSystemPrefersDark] = useState(
+    () => window.matchMedia("(prefers-color-scheme: dark)").matches
+  );
+
   useEffect(() => {
-    localStorage.setItem("frame-theme", darkMode ? "dark" : "light");
-  }, [darkMode]);
+    localStorage.setItem("frame-theme", theme);
+  }, [theme]);
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
+
+    const handleChange = (event) => {
+      setSystemPrefersDark(event.matches);
+    };
+
+    mediaQuery.addEventListener("change", handleChange);
+
+    return () => {
+      mediaQuery.removeEventListener("change", handleChange);
+    };
+  }, []);
+
+  const isDark =
+    theme === "dark" || (theme === "auto" && systemPrefersDark);
   
   const endpoint = type === "movie" ? "/movie/popular" : "/tv/popular";
   const heading = type === "movie" ? "Popular movies" : "Popular TV shows";
@@ -187,7 +203,7 @@ export default function App() {
   );
 
   return (
-    <div className={`app-shell ${darkMode ? "dark-mode" : "light-mode"}`}>
+    <div className={`app-shell ${isDark ? "dark-mode" : "light-mode"}`}>
       <header className="topbar">
         <a className="brand" href="#" aria-label="Frame home">
           <span className="brand-mark">
@@ -216,11 +232,19 @@ export default function App() {
 
         <button
           className="theme-toggle"
-          onClick={() => setDarkMode((current) => !current)}
-          aria-label={darkMode ? "Switch to light mode" : "Switch to dark mode"}
-          title={darkMode ? "Light mode" : "Dark mode"}
+          onClick={() => {
+            setTheme((current) => {
+              if (current === "dark") return "light";
+              if (current === "light") return "auto";
+              return "dark";
+            });
+          }}
+          aria-label={`Theme: ${theme}. Click to change.`}
+          title={`Theme: ${theme}`}
         >
-          {darkMode ? <Moon size={18} /> : <Sun size={18} />}
+          {theme === "dark" && <Moon size={18} />}
+          {theme === "light" && <Sun size={18} />}
+          {theme === "auto" && <span className="auto-icon">A</span>}
         </button>
       </header>
 
