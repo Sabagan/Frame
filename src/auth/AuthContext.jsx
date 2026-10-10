@@ -1,7 +1,13 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react'
 import { onAuthStateChanged } from 'firebase/auth'
 import { auth, isFirebaseConfigured } from './firebase'
-import { loginWithEmail, registerWithEmail } from './authService'
+import {
+  loginAsGuest,
+  loginWithEmail,
+  loginWithGoogle,
+  logout,
+  registerWithEmail,
+} from './authService'
 
 const AuthContext = createContext(null)
 
@@ -10,7 +16,9 @@ const CONFIG_ERROR =
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
-  // True until Firebase tells us whether someone is already signed in.
+  // True until Firebase tells us whether someone is already signed in. This
+  // stops protected pages from flashing the login screen on refresh (FRM-29
+  // session persistence).
   const [loading, setLoading] = useState(isFirebaseConfigured)
 
   useEffect(() => {
@@ -25,9 +33,13 @@ export function AuthProvider({ children }) {
     () => ({
       user,
       loading,
+      isGuest: Boolean(user?.isAnonymous),
       configError: isFirebaseConfigured ? '' : CONFIG_ERROR,
       register: registerWithEmail,
       login: loginWithEmail,
+      loginWithGoogle,
+      loginAsGuest,
+      logout,
     }),
     [user, loading],
   )

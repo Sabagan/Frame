@@ -5,21 +5,53 @@
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
 import App from './App'
 import { AuthProvider } from './auth/AuthContext'
+import { ProtectedRoute, PublicOnlyRoute } from './auth/RouteGuards'
+import UserMenu from './components/UserMenu'
 import LandingPage from './pages/LandingPage'
 import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
 
-// Week 1: your existing app now lives at /browse. Access control (blocking
-// logged-out visitors) is added in week 2.
+// Your existing app (movie and TV browsing) now lives at /browse and can only
+// be opened by a signed-in user or a guest.
+function ProtectedApp() {
+  return (
+    <>
+      <UserMenu floating />
+      <App />
+    </>
+  )
+}
+
 export default function AppRouter() {
   return (
     <AuthProvider>
       <HashRouter>
         <Routes>
           <Route path="/" element={<LandingPage />} />
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/register" element={<RegisterPage />} />
-          <Route path="/browse/*" element={<App />} />
+          <Route
+            path="/login"
+            element={
+              <PublicOnlyRoute>
+                <LoginPage />
+              </PublicOnlyRoute>
+            }
+          />
+          <Route
+            path="/register"
+            element={
+              <PublicOnlyRoute>
+                <RegisterPage />
+              </PublicOnlyRoute>
+            }
+          />
+          <Route
+            path="/browse/*"
+            element={
+              <ProtectedRoute>
+                <ProtectedApp />
+              </ProtectedRoute>
+            }
+          />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </HashRouter>

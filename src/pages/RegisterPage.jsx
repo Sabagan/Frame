@@ -1,19 +1,18 @@
 import { useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import { getAuthErrorMessage } from '../auth/authService'
 import { PASSWORD_MIN_LENGTH, validateRegistration } from '../auth/validators'
 import AuthLayout from '../auth/AuthLayout'
-import { Button, PasswordField, TextField } from '../auth/FormFields'
+import { Button, GoogleIcon, PasswordField, TextField } from '../auth/FormFields'
 
 // FRM-27 Register an account, FRM-28 Registration form validation.
 export default function RegisterPage() {
-  const { register, configError } = useAuth()
-  const navigate = useNavigate()
+  const { register, loginWithGoogle, configError } = useAuth()
   const [values, setValues] = useState({ email: '', password: '', confirm: '' })
   const [touched, setTouched] = useState({})
   const [formError, setFormError] = useState('')
-  const [busy, setBusy] = useState(false)
+  const [busy, setBusy] = useState(null) // 'email' | 'google' | null
   const fieldRefs = {
     email: useRef(null),
     password: useRef(null),
@@ -34,7 +33,19 @@ export default function RegisterPage() {
     setTouched((current) => ({ ...current, [name]: true }))
   }
 
-  async function handleSubmit(event) {
+  async function run(kind, action) {
+    setFormError('')
+    setBusy(kind)
+    try {
+      await action()
+    } catch (error) {
+      setFormError(getAuthErrorMessage(error))
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  function handleSubmit(event) {
     event.preventDefault()
     setTouched({ email: true, password: true, confirm: true })
     const firstInvalid = ['email', 'password', 'confirm'].find((field) => errors[field])
@@ -42,17 +53,10 @@ export default function RegisterPage() {
       fieldRefs[firstInvalid].current?.focus()
       return
     }
-
-    setFormError('')
-    setBusy(true)
-    try {
-      await register(values)
-      navigate('/browse', { replace: true })
-    } catch (error) {
-      setFormError(getAuthErrorMessage(error))
-      setBusy(false)
-    }
+    run('email', () => register(values))
   }
+
+  const disabled = busy !== null || Boolean(configError)
 
   return (
     <AuthLayout
@@ -110,10 +114,25 @@ export default function RegisterPage() {
           onBlur={handleBlur}
           error={shownError('confirm')}
         />
-        <Button type="submit" loading={busy} disabled={Boolean(configError)}>
+
+        <Button type="submit" loading={busy === 'email'} disabled={disabled}>
           Create account
         </Button>
       </form>
+
+      <div className="fa-divider" role="separator">
+        <span>or</span>
+      </div>
+
+      <Button
+        variant="secondary"
+        loading={busy === 'google'}
+        disabled={disabled}
+        onClick={() => run('google', () => loginWithGoogle({ remember: true }))}
+      >
+        <GoogleIcon />
+        Sign up with Google
+      </Button>
     </AuthLayout>
   )
 }

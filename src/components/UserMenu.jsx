@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { LogOut, User } from 'lucide-react'
-import { useAuth } from './AuthContext'
+import { useAuth } from '../auth/AuthContext'
 
 // Shows who is signed in and a one-click Log out button.
 // `floating` pins it to the corner of the screen so it works without touching

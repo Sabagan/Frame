@@ -1,27 +1,26 @@
 import { useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import { getAuthErrorMessage } from '../auth/authService'
 import { validateLogin } from '../auth/validators'
 import AuthLayout from '../auth/AuthLayout'
-import { Button, PasswordField, TextField } from '../auth/FormFields'
+import { Button, GoogleIcon, PasswordField, TextField } from '../auth/FormFields'
 
-// FRM-29 Log in (email and password).
+// FRM-29 Log in, FRM-30 Guest login, FRM-31 Google login / Remember me.
 export default function LoginPage() {
-  const { login, configError } = useAuth()
-  const navigate = useNavigate()
-  const [values, setValues] = useState({ email: '', password: '' })
+  const { login, loginWithGoogle, loginAsGuest, configError } = useAuth()
+  const [values, setValues] = useState({ email: '', password: '', remember: true })
   const [touched, setTouched] = useState({})
   const [formError, setFormError] = useState('')
-  const [busy, setBusy] = useState(false)
+  const [busy, setBusy] = useState(null) // 'email' | 'google' | 'guest' | null
   const fieldRefs = { email: useRef(null), password: useRef(null) }
 
   const errors = validateLogin(values)
   const shownError = (field) => (touched[field] ? errors[field] : '')
 
   function handleChange(event) {
-    const { name, value } = event.target
-    setValues((current) => ({ ...current, [name]: value }))
+    const { name, type, value, checked } = event.target
+    setValues((current) => ({ ...current, [name]: type === 'checkbox' ? checked : value }))
     setFormError('')
   }
 
@@ -30,7 +29,21 @@ export default function LoginPage() {
     setTouched((current) => ({ ...current, [name]: true }))
   }
 
-  async function handleSubmit(event) {
+  async function run(kind, action) {
+    setFormError('')
+    setBusy(kind)
+    try {
+      await action()
+      // On success the auth listener updates the user and PublicOnlyRoute
+      // redirects to the app, so there is nothing to navigate to here.
+    } catch (error) {
+      setFormError(getAuthErrorMessage(error))
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  function handleSubmit(event) {
     event.preventDefault()
     setTouched({ email: true, password: true })
     const firstInvalid = ['email', 'password'].find((field) => errors[field])
@@ -38,17 +51,10 @@ export default function LoginPage() {
       fieldRefs[firstInvalid].current?.focus()
       return
     }
-
-    setFormError('')
-    setBusy(true)
-    try {
-      await login(values)
-      navigate('/browse', { replace: true })
-    } catch (error) {
-      setFormError(getAuthErrorMessage(error))
-      setBusy(false)
-    }
+    run('email', () => login(values))
   }
+
+  const disabled = busy !== null || Boolean(configError)
 
   return (
     <AuthLayout
@@ -94,10 +100,48 @@ export default function LoginPage() {
           onBlur={handleBlur}
           error={shownError('password')}
         />
-        <Button type="submit" loading={busy} disabled={Boolean(configError)}>
+
+        <label className="fa-check">
+          <input
+            type="checkbox"
+            name="remember"
+            checked={values.remember}
+            onChange={handleChange}
+          />
+          <span>Remember me on this device</span>
+        </label>
+
+        <Button type="submit" loading={busy === 'email'} disabled={disabled}>
           Log in
         </Button>
       </form>
+
+      <div className="fa-divider" role="separator">
+        <span>or</span>
+      </div>
+
+      <div className="fa-stack">
+        <Button
+          variant="secondary"
+          loading={busy === 'google'}
+          disabled={disabled}
+          onClick={() => run('google', () => loginWithGoogle({ remember: values.remember }))}
+        >
+          <GoogleIcon />
+          Continue with Google
+        </Button>
+        <Button
+          variant="ghost"
+          loading={busy === 'guest'}
+          disabled={disabled}
+          onClick={() => run('guest', loginAsGuest)}
+        >
+          Continue as guest
+        </Button>
+      </div>
+      <p className="fa-hint fa-hint--center">
+        Guest sessions are temporary and are deleted when you log out or close the browser.
+      </p>
     </AuthLayout>
   )
 }
