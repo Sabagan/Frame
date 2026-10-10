@@ -2,6 +2,7 @@ import React from "react";
 import { createRoot } from "react-dom/client";
 import AppRouter from "./AppRouter";
 import "./styles.css";
+import "./auth/auth.css";
 
 createRoot(document.getElementById("root")).render(
   <React.StrictMode>

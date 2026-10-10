@@ -2,7 +2,7 @@ import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
 } from 'firebase/auth'
-import { auth } from '../firebase'
+import { auth } from './firebase'
 
 // This is the only file that talks to Firebase Auth. If the team ever switches
 // to another provider, only this file (and firebase.js) needs to change.
