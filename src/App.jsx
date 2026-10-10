@@ -10,7 +10,28 @@ import {
   X,
   Sun,
   Moon,
+  Dices,
+  Shuffle,
 } from "lucide-react";
+
+const SPIN_POOL = [
+  { key: "trending-movies", path: "/trending/movie/week", type: "movie" },
+  { key: "trending-tv", path: "/trending/tv/week", type: "tv" },
+  { key: "popular-movies", path: "/movie/popular", type: "movie" },
+  { key: "popular-tv", path: "/tv/popular", type: "tv" },
+  { key: "top-rated-movies", path: "/movie/top_rated", type: "movie" },
+  { key: "top-rated-tv", path: "/tv/top_rated", type: "tv" },
+  { key: "now-playing", path: "/movie/now_playing", type: "movie" },
+  { key: "airing-tv", path: "/tv/on_the_air", type: "tv" },
+  { key: "upcoming-movies", path: "/movie/upcoming", type: "movie" },
+  { key: "discover-comedy", path: "/discover/movie", genre: 35, type: "movie" },
+  { key: "discover-horror", path: "/discover/movie", genre: 27, type: "movie" },
+  { key: "discover-animation", path: "/discover/movie", genre: 16, type: "movie" },
+  { key: "discover-documentary", path: "/discover/movie", genre: 99, type: "movie" },
+  { key: "discover-scifi-tv", path: "/discover/tv", genre: 10765, type: "tv" },
+  { key: "discover-romance", path: "/discover/movie", genre: 10749, type: "movie" },
+  { key: "discover-thriller", path: "/discover/movie", genre: 53, type: "movie" },
+];
 
 const API_BASE = "https://api.themoviedb.org/3";
 const IMAGE_BASE = "https://image.tmdb.org/t/p/w500";
@@ -43,6 +64,235 @@ async function tmdbFetch(path, params = {}) {
 
 function getTitle(item, type) {
   return type === "movie" ? item.title : item.name;
+}
+
+/* ------------------------------------------------------------------ */
+/*  SPIN                                                               */
+/* ------------------------------------------------------------------ */
+
+const SPIN_DURATION = 3800;
+
+function pickRandom(entries) {
+  return entries[Math.floor(Math.random() * entries.length)] || null;
+}
+
+function SpinModal({ open, onClose, onViewDetails }) {
+  const [pool, setPool] = useState([]);
+
+  const [current, setCurrent] = useState(null);
+  const [spinning, setSpinning] = useState(false);
+  const [loadingPool, setLoadingPool] = useState(true);
+  const [error, setError] = useState("");
+
+  // Load random pools of movies and TV shows each time the spin opens
+  useEffect(() => {
+    if (!open) return;
+
+    let cancelled = false;
+
+    async function loadPools() {
+      setLoadingPool(true);
+      setError("");
+
+      const buckets = await Promise.all(
+        SPIN_POOL.map(async ({ path, type, genre }) => {
+          try {
+            const params = {};
+
+            if (genre) {
+              params.with_genres = genre;
+            }
+
+            const data = await tmdbFetch(path, {
+              page: 1,
+              sort_by: "popularity.desc",
+              ...params,
+            });
+            return (data.results || []).map((item) => ({ item, type }));
+          } catch {
+            return [];
+          }
+        })
+      );
+
+      if (cancelled) return;
+
+      const flat = buckets.flat();
+
+      setPool(flat);
+      setLoadingPool(false);
+      setCurrent(flat.length ? pickRandom(flat) : null);
+
+      if (!flat.length) {
+        setError("TMDB returned no titles to spin on.");
+      }
+    }
+
+    loadPools();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [open]);
+
+  // Stop any in-flight spin when the modal closes
+  useEffect(() => {
+    if (!open) {
+      setSpinning(false);
+    }
+  }, [open]);
+
+  if (!open) return null;
+
+  function spin() {
+    if (!pool.length || spinning) return;
+
+    setSpinning(true);
+    setError("");
+
+    const finalEntry = pickRandom(pool);
+
+    const interval = setInterval(() => {
+      setCurrent(pickRandom(pool));
+    }, 70);
+
+    setTimeout(() => {
+      clearInterval(interval);
+      setCurrent(finalEntry);
+      setSpinning(false);
+    }, SPIN_DURATION);
+  }
+
+  const displayed = current?.item || null;
+  const displayedType = current?.type || "movie";
+
+  return (
+    <div className="modal-backdrop" onMouseDown={onClose}>
+      <div
+        className="modal spin-modal"
+        onMouseDown={(event) => event.stopPropagation()}
+      >
+        <button
+          className="modal-close"
+          onClick={onClose}
+          aria-label="Close"
+        >
+          <X size={20} />
+        </button>
+
+        <div className="spin-head">
+          <span className="eyebrow">Surprise spin</span>
+
+          <h2>Feeling lucky?</h2>
+
+          <p>
+            Randomly pulls from trending, top-rated, and genre pools of
+            movies and TV shows.
+          </p>
+        </div>
+
+        <div className="spin-body">
+          {error ? (
+            <div className="error-card spin-error">
+              <div>
+                <strong>Couldn’t load the spin pool</strong>
+
+                <p>{error}</p>
+              </div>
+            </div>
+          ) : loadingPool || !pool.length ? (
+            <div className="trailer-placeholder spin-loading">
+              <div className="trailer-spinner" />
+
+              <span>Loading the spin pool...</span>
+            </div>
+          ) : (
+            <>
+              <div className="reel-window">
+                <div
+                  className={`reel ${spinning ? "reel-spinning" : ""}`}
+                >
+                  {!current ? (
+                    <div className="reel-idle">
+                      <Shuffle size={30} />
+
+                      <p>Ready when you are.</p>
+                    </div>
+                  ) : (
+                    <div className="reel-card">
+                      <div className="poster-wrap reel-poster">
+                        {displayed.poster_path ? (
+                          <img
+                            className="poster"
+                            src={`${IMAGE_BASE}${displayed.poster_path}`}
+                            alt=""
+                          />
+                        ) : (
+                          <div className="poster-fallback">
+                            {displayedType === "movie" ? (
+                              <Film size={30} />
+                            ) : (
+                              <Tv size={30} />
+                            )}
+                          </div>
+                        )}
+
+                        <span className="rating">
+                          <Star size={12} fill="currentColor" />
+                          {displayed.vote_average?.toFixed(1) || "NR"}
+                        </span>
+                      </div>
+
+                      <div className="reel-copy">
+                        <span className="eyebrow">
+                          {displayedType === "movie"
+                            ? "Movie"
+                            : "TV Series"}
+                        </span>
+
+                        <h3>{getTitle(displayed, displayedType)}</h3>
+
+                        <p>
+                          {formatYear(getDate(displayed, displayedType))}
+                        </p>
+
+                        {!spinning && (
+                          <span className="spin-verdict">
+                            Your roll has landed!
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div className="spin-actions">
+                <button
+                  className="primary-button spin-btn"
+                  onClick={spin}
+                  disabled={spinning}
+                >
+                  <Dices size={16} />
+                  {spinning ? "Spinning..." : "Spin"}
+                </button>
+
+                {current && !spinning && (
+                  <button
+                    className="secondary-button"
+                    onClick={() => onViewDetails(current.item, current.type)}
+                  >
+                    <Play size={16} fill="currentColor" />
+                    View details
+                  </button>
+                )}
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
 }
 
 function getDate(item, type) {
@@ -500,6 +750,18 @@ export default function App() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [selected, setSelected] = useState(null);
+  const [spinOpen, setSpinOpen] = useState(false);
+
+  // Open the details modal for a title picked by the spin reel,
+  // keeping the movie/tv type in sync with the picked item.
+  function openSpinPick(item, contentType) {
+    setSpinOpen(false);
+
+    if (item && contentType) {
+      setType(contentType);
+      setSelected(item);
+    }
+  }
 
   const [theme, setTheme] = useState(() => {
     return localStorage.getItem("frame-theme") || "auto";
@@ -518,7 +780,7 @@ export default function App() {
 
   // Lock page scrolling while modal is open
   useEffect(() => {
-    if (selected) {
+    if (selected || spinOpen) {
       document.body.classList.add("modal-open");
     } else {
       document.body.classList.remove("modal-open");
@@ -527,7 +789,7 @@ export default function App() {
     return () => {
       document.body.classList.remove("modal-open");
     };
-  }, [selected]);
+  }, [selected, spinOpen]);
 
   // Watch system theme changes when using Auto
   useEffect(() => {
@@ -773,13 +1035,23 @@ export default function App() {
           </div>
 
           {!searchMode && (
-            <button
-              className="text-button"
-              onClick={loadContent}
-            >
-              Refresh
-              <ChevronRight size={16} />
-            </button>
+            <div className="heading-actions">
+              <button
+                className="primary-button spin-entry"
+                onClick={() => setSpinOpen(true)}
+              >
+                <Dices size={16} />
+                Surprise me
+              </button>
+
+              <button
+                className="text-button"
+                onClick={loadContent}
+              >
+                Refresh
+                <ChevronRight size={16} />
+              </button>
+            </div>
           )}
         </div>
 
@@ -852,6 +1124,12 @@ export default function App() {
         item={selected}
         type={type}
         onClose={() => setSelected(null)}
+      />
+
+      <SpinModal
+        open={spinOpen}
+        onClose={() => setSpinOpen(false)}
+        onViewDetails={openSpinPick}
       />
     </div>
   );

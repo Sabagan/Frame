@@ -405,8 +405,230 @@ input:focus-visible {
   font-size: 13px;
 }
 
-.text-button:hover {
-  color: #fff;
+
+/* =========================
+   SPIN (Surprise reel)
+========================= */
+
+.heading-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.spin-entry {
+  padding: 10px 15px;
+  font-size: 13px;
+}
+
+.spin-entry svg {
+  transition: transform 0.35s ease;
+}
+
+.spin-entry:hover svg {
+  transform: rotate(180deg);
+}
+
+.spin-modal {
+  width: min(560px, 100%);
+}
+
+.spin-head {
+  padding: 30px 30px 0;
+  text-align: center;
+}
+
+.spin-head h2 {
+  margin: 0;
+  font-family: Manrope, sans-serif;
+  font-size: 32px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+}
+
+.light-mode .spin-head h2 {
+  color: #111114;
+}
+
+.spin-head p {
+  max-width: 400px;
+  margin: 10px auto 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.spin-body {
+  padding: 24px 30px 30px;
+}
+
+.spin-loading {
+  width: 100%;
+  aspect-ratio: auto;
+  padding: 60px 20px;
+}
+
+.reel-window {
+  position: relative;
+  padding: 10px;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  background:
+    linear-gradient(180deg, var(--surface-2), var(--surface));
+  overflow: hidden;
+}
+
+/* Lever notches on either side of the window */
+.reel-window::before,
+.reel-window::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  width: 5px;
+  height: 48px;
+  transform: translateY(-50%);
+  border-radius: 3px;
+  background: var(--accent);
+  opacity: 0.85;
+}
+
+.reel-window::before {
+  left: 0;
+}
+
+.reel-window::after {
+  right: 0;
+}
+
+.reel {
+  min-height: 200px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  will-change: transform, filter;
+}
+
+.reel-spinning .reel-card,
+.reel-spinning .reel-idle {
+  animation: reel-blur 0.14s linear infinite;
+}
+
+@keyframes reel-blur {
+  0% {
+    filter: blur(0px);
+    transform: translateY(-8px);
+  }
+
+  100% {
+    filter: blur(2px);
+    transform: translateY(8px);
+  }
+}
+
+.reel-idle {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+}
+
+.reel-idle p {
+  margin: 0;
+  font-size: 13px;
+}
+
+.reel-card {
+  width: 100%;
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  padding: 16px 14px;
+}
+
+.reel-poster {
+  flex: 0 0 auto;
+  width: 118px;
+  border-radius: 10px;
+}
+
+.reel-copy {
+  min-width: 0;
+}
+
+.reel-copy h3 {
+  margin: 6px 0 0;
+  font-family: Manrope, sans-serif;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.light-mode .reel-copy h3 {
+  color: #111114;
+}
+
+.reel-copy p {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.spin-verdict {
+  display: inline-block;
+  margin-top: 12px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #0a0a0b;
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.spin-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.spin-actions .spin-btn {
+  flex: 1;
+  justify-content: center;
+}
+
+.spin-actions .spin-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.secondary-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 17px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    transform 0.2s,
+    background 0.2s;
+}
+
+.secondary-button:hover {
+  transform: translateY(-1px);
+}
+
+.spin-error {
+  width: 100%;
 }
 
 /* =========================
