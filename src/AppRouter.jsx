@@ -1,4 +1,4 @@
-import ScrollToTop from './ScrollToTop'
+import ScrollToTop from './components/ScrollToTop'
 import { HashRouter, Navigate, Route, Routes, Outlet } from 'react-router-dom'
 import App from './App'
 import { AuthProvider } from './auth/AuthContext'
@@ -7,8 +7,8 @@ import UserMenu from './components/UserMenu'
 import LandingPage from './pages/LandingPage'
 import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
-import FAQPage from './FAQPage'
-import Footer from './Footer'
+import FAQPage from './pages/FAQPage'
+import Footer from './components/Footer'
 
 function SiteLayout() {
   return (
