@@ -11,6 +11,7 @@ import {
   Sun,
   Moon,
 } from "lucide-react";
+import { useAuth } from './auth/AuthContext'
 
 const API_BASE = "https://api.themoviedb.org/3";
 const IMAGE_BASE = "https://image.tmdb.org/t/p/w500";
@@ -501,20 +502,13 @@ export default function App() {
   const [error, setError] = useState("");
   const [selected, setSelected] = useState(null);
 
-  const [theme, setTheme] = useState(() => {
-    return localStorage.getItem("frame-theme") || "auto";
-  });
+  const { themePreference: theme, setThemePreference: setTheme } = useAuth();
 
   const [systemPrefersDark, setSystemPrefersDark] = useState(
     () =>
       window.matchMedia &&
       window.matchMedia("(prefers-color-scheme: dark)").matches
   );
-
-  // Save theme preference
-  useEffect(() => {
-    localStorage.setItem("frame-theme", theme);
-  }, [theme]);
 
   // Lock page scrolling while modal is open
   useEffect(() => {
@@ -707,11 +701,14 @@ export default function App() {
       <button
         className="theme-toggle"
         onClick={() => {
-          setTheme((current) => {
-            if (current === "dark") return "light";
-            if (current === "light") return "auto";
-            return "dark";
-          });
+          const nextTheme =
+            theme === "dark"
+              ? "light"
+              : theme === "light"
+                ? "auto"
+                : "dark";
+
+          setTheme(nextTheme);
         }}
         aria-label={`Theme: ${theme}. Click to change.`}
         title={`Theme: ${theme}`}
