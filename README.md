@@ -268,6 +268,10 @@ Firebase Authentication manages user identity. The React application is responsi
 > [!TIP]
 > If guest users need to retain their data after creating an account, implement [account linking](https://firebase.google.com/docs/auth/web/account-linking).
 
+## Testing
+Run Playwright test using:
+`npm run test:e2e`
+
 ## 🧪 Troubleshooting
 
 | Problem | Solutions |
