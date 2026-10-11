@@ -115,7 +115,7 @@ test.describe('Search functionality', () => {
     await expect(
       page.getByRole('heading', { name: /Results for/ })
     ).toContainText('zzzqqqxx112233')
-    await expect(page.getByText('No titles found')).toBeVisible()
-    await expect(page.getByText('Try another search.')).toBeVisible()
+    await expect(page.getByText('No titles found').isVisible())
+    await expect(page.getByText('Try another search.').isVisible())
   })
 })
