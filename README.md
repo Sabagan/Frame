@@ -161,9 +161,58 @@ Before starting, install the following:
    > - Enabling Anonymous Authentication in Firebase does not automatically create a guest button in your app. Your React application must implement the anonymous sign-in flow.
    > - Anonymous accounts are separate from Google and email/password accounts unless account linking is implemented.
 
+### 🗄️ Firestore Database Setup
+
+10. Create a Firestore database
+
+    - Open the Firebase Console: https://console.firebase.google.com/
+    - Select your Frame project.
+    - Navigate to Build → Firestore Database.
+    - Click Create database.
+
+    Configure the database with these options:
+
+    - Database ID: (default)
+    - Edition: Standard, if prompted.
+    - Location: Choose a region close to your expected users. Select carefully because the location cannot easily be changed later.
+    - Security rules: Select Start in production mode.
+
+    Click Create and wait for the database to finish provisioning.
+
+11. Configure Firestore Security Rules
+
+    - Open Firestore Database → Rules.
+    - Replace the existing rules with the following:
+
+    rules_version = '2';
+
+    service cloud.firestore {
+      match /databases/{database}/documents {
+        match /users/{userId} {
+          allow read, write: if request.auth != null
+                             && request.auth.uid == userId;
+        }
+      }
+    }
+
+    - Click Publish.
+
+    These rules ensure that signed-in users can access only their own user documents.
+
+12. Verify the setup
+
+    - Ensure Email/Password, Google, and Anonymous sign-in providers are enabled under Authentication → Sign-in method, according to the login methods you want to use.
+    - Start Frame locally using npm run dev.
+    - Sign in with a registered account and change the theme preference.
+    - Refresh the page to confirm the preference persists.
+    - In Firestore Database → Data, check for a users collection and a document matching the user's Firebase Authentication UID.
+
+    NOTE:
+    Theme preferences are saved to Firestore for registered users. Guest users can change their theme during the session, but their preference resets to Auto after a refresh in the current implementation.
+    
 ### 🎬 TMDB API Setup
 
-10. **Get your TMDB API Read Access Token**
+13. **Get your TMDB API Read Access Token**
 
     1. Visit [The Movie Database (TMDB)](https://www.themoviedb.org/).
     2. Create an account or sign in.
@@ -177,7 +226,7 @@ Before starting, install the following:
 
 ### 🔐 Environment Variables
 
-11. **Create your environment file**
+14. **Create your environment file**
 
     Create a file named `.env.local` in the root directory of the project.
 
@@ -226,7 +275,7 @@ Import `auth` into your authentication components to implement registration, log
 
 ### ▶️ Running the Application
 
-12. **Start the development server**
+15. **Start the development server**
 
     ```bash
     npm run dev
@@ -238,13 +287,13 @@ Import `auth` into your authentication components to implement registration, log
     http://localhost:5173
     ```
 
-13. **Build for production**
+16. **Build for production**
 
     ```bash
     npm run build
     ```
 
-14. **Preview the production build**
+17. **Preview the production build**
 
     ```bash
     npm run preview
