@@ -44,11 +44,10 @@
 }
 
 .fa-page {
-  min-height: 100vh;
-  background: var(--fa-bg);
-  color: var(--fa-text);
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  line-height: 1.5;
+  min-height: auto;
+  height: auto;
+  display: flex;
+  flex-direction: column;
 }
 .fa-page *,
 .fa-page *::before,
