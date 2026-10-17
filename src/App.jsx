@@ -20,7 +20,11 @@ async function tmdbFetch(path, params = {}) {
     throw new Error("TMDB API key is missing. Add it to your .env file.");
   }
 
-  const query = new URLSearchParams({ language: "en-US", ...params });
+  const query = new URLSearchParams({
+    language: "en-US",
+    ...params,
+  });
+
   const response = await fetch(`${API_BASE}${path}?${query}`, {
     headers: {
       Authorization: `Bearer ${API_KEY}`,
@@ -51,7 +55,11 @@ function MediaCard({ item, type, onOpen }) {
   const title = getTitle(item, type);
 
   return (
-    <button className="media-card" onClick={() => onOpen(item)} aria-label={`Open ${title}`}>
+    <button
+      className="media-card"
+      onClick={() => onOpen(item)}
+      aria-label={`Open ${title}`}
+    >
       <div className="poster-wrap">
         {item.poster_path ? (
           <img
@@ -87,16 +95,211 @@ function MediaCard({ item, type, onOpen }) {
 }
 
 function DetailsModal({ item, type, onClose }) {
+  const [trailer, setTrailer] = useState(null);
+  const [trailerLoading, setTrailerLoading] = useState(true);
+
+  const [details, setDetails] = useState(null);
+  const [detailsLoading, setDetailsLoading] = useState(true);
+
+  const [cast, setCast] = useState([]);
+  const [castLoading, setCastLoading] = useState(true);
+
+  const [translations, setTranslations] = useState([]);
+  const [translationsLoading, setTranslationsLoading] = useState(true);
+
+  // Load full title details
+  useEffect(() => {
+    if (!item) return;
+
+    let cancelled = false;
+
+    async function loadDetails() {
+      setDetailsLoading(true);
+
+      try {
+        const data = await tmdbFetch(`/${type}/${item.id}`);
+
+        if (!cancelled) {
+          setDetails(data);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setDetails(null);
+        }
+      } finally {
+        if (!cancelled) {
+          setDetailsLoading(false);
+        }
+      }
+    }
+
+    loadDetails();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [item, type]);
+
+  // Load trailer
+  useEffect(() => {
+    if (!item) return;
+
+    let cancelled = false;
+
+    async function loadTrailer() {
+      setTrailerLoading(true);
+      setTrailer(null);
+
+      try {
+        const data = await tmdbFetch(`/${type}/${item.id}/videos`);
+        const videos = data.results || [];
+
+        const selectedTrailer =
+          videos.find(
+            (video) =>
+              video.site === "YouTube" &&
+              video.type === "Trailer" &&
+              video.official
+          ) ||
+          videos.find(
+            (video) =>
+              video.site === "YouTube" &&
+              video.type === "Trailer"
+          ) ||
+          videos.find(
+            (video) =>
+              video.site === "YouTube" &&
+              video.type === "Teaser"
+          );
+
+        if (!cancelled) {
+          setTrailer(selectedTrailer || null);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setTrailer(null);
+        }
+      } finally {
+        if (!cancelled) {
+          setTrailerLoading(false);
+        }
+      }
+    }
+
+    loadTrailer();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [item, type]);
+
+  // Load cast
+  useEffect(() => {
+    if (!item) return;
+
+    let cancelled = false;
+
+    async function loadCast() {
+      setCastLoading(true);
+      setCast([]);
+
+      try {
+        const data = await tmdbFetch(`/${type}/${item.id}/credits`);
+
+        if (!cancelled) {
+          setCast((data.cast || []).slice(0, 12));
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setCast([]);
+        }
+      } finally {
+        if (!cancelled) {
+          setCastLoading(false);
+        }
+      }
+    }
+
+    loadCast();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [item, type]);
+
+  // Load translations
+  useEffect(() => {
+    if (!item) return;
+
+    let cancelled = false;
+
+    async function loadTranslations() {
+      setTranslationsLoading(true);
+      setTranslations([]);
+
+      try {
+        const data = await tmdbFetch(
+          `/${type}/${item.id}/translations`
+        );
+
+        const results = (data.translations || [])
+          .filter((translation) => {
+            const title =
+              type === "movie"
+                ? translation.data?.title
+                : translation.data?.name;
+
+            return title;
+          })
+          .sort((a, b) =>
+            (a.name || "").localeCompare(b.name || "")
+          );
+
+        if (!cancelled) {
+          setTranslations(results);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setTranslations([]);
+        }
+      } finally {
+        if (!cancelled) {
+          setTranslationsLoading(false);
+        }
+      }
+    }
+
+    loadTranslations();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [item, type]);
+
   if (!item) return null;
 
   const title = getTitle(item, type);
   const date = getDate(item, type);
-  const description = item.overview || "No overview is available for this title.";
+
+  const description =
+    item.overview || "No overview is available for this title.";
+
+  const productionCompanies =
+    details?.production_companies?.filter(
+      (company) => company.name
+    ) || [];
 
   return (
     <div className="modal-backdrop" onMouseDown={onClose}>
-      <div className="modal" onMouseDown={(event) => event.stopPropagation()}>
-        <button className="modal-close" onClick={onClose} aria-label="Close">
+      <div
+        className="modal"
+        onMouseDown={(event) => event.stopPropagation()}
+      >
+        <button
+          className="modal-close"
+          onClick={onClose}
+          aria-label="Close"
+        >
           <X size={20} />
         </button>
 
@@ -104,26 +307,175 @@ function DetailsModal({ item, type, onClose }) {
           className="modal-art"
           style={
             item.backdrop_path
-              ? { backgroundImage: `url(${BACKDROP_BASE}${item.backdrop_path})` }
+              ? {
+                  backgroundImage: `url(${BACKDROP_BASE}${item.backdrop_path})`,
+                }
               : undefined
           }
         >
           <div className="modal-art-shade" />
+
           <div className="modal-title">
-            <span className="eyebrow">{type === "movie" ? "Movie" : "TV Series"}</span>
+            <span className="eyebrow">
+              {type === "movie" ? "Movie" : "TV Series"}
+            </span>
+
             <h2>{title}</h2>
           </div>
         </div>
 
         <div className="modal-body">
+          <div className="trailer-section">
+            <span className="trailer-label">Trailer</span>
+
+            {trailerLoading ? (
+              <div className="trailer-placeholder">
+                <div className="trailer-spinner" />
+                <span>Loading trailer...</span>
+              </div>
+            ) : trailer ? (
+              <div className="trailer-player">
+                <iframe
+                  src={`https://www.youtube.com/embed/${trailer.key}`}
+                  title={`${title} trailer`}
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                  allowFullScreen
+                />
+              </div>
+            ) : (
+              <div className="trailer-placeholder">
+                <Play size={22} />
+                <span>No trailer available</span>
+              </div>
+            )}
+          </div>
+
           <div className="detail-meta">
             <span>{formatYear(date)}</span>
+
             <span>•</span>
+
             <span>
-              <Star size={14} fill="currentColor" /> {item.vote_average?.toFixed(1) || "NR"}
+              <Star size={14} fill="currentColor" />
+              {item.vote_average?.toFixed(1) || "NR"}
             </span>
           </div>
+
           <p>{description}</p>
+
+          {!detailsLoading && details?.spoken_languages?.length > 0 && (
+            <div className="languages-section">
+              <span className="production-label">
+                Languages
+              </span>
+
+              <div className="languages-list">
+                {details.spoken_languages.map((language) => (
+                  <span
+                    className="language-pill"
+                    key={`${language.iso_639_1}-${language.name}`}
+                  >
+                    {language.english_name || language.name}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {!translationsLoading && translations.length > 0 && (
+            <div className="translations-section">
+              <span className="production-label">
+                Translations
+              </span>
+
+              <div className="translations-list">
+                {translations.map((translation) => {
+                  const translatedTitle =
+                    type === "movie"
+                      ? translation.data?.title
+                      : translation.data?.name;
+
+                  return (
+                    <span
+                      className="translation-pill"
+                      key={`${translation.iso_639_1}-${translation.iso_3166_1}`}
+                      title={translatedTitle}
+                    >
+                      {translation.english_name ||
+                        translation.name}
+                    </span>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {!detailsLoading && productionCompanies.length > 0 && (
+            <div className="production-section">
+              <span className="production-label">
+                Production
+              </span>
+
+              <div className="production-list">
+                {productionCompanies.map((company) => (
+                  <div
+                    className="production-company"
+                    key={company.id}
+                  >
+                    {company.logo_path ? (
+                      <img
+                        src={`${IMAGE_BASE}${company.logo_path}`}
+                        alt={company.name}
+                      />
+                    ) : (
+                      <span>{company.name}</span>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {!castLoading && cast.length > 0 && (
+            <div className="cast-section">
+              <span className="production-label">
+                Cast
+              </span>
+
+              <div className="cast-grid">
+                {cast.map((person) => (
+                  <div
+                    className="cast-card"
+                    key={person.id}
+                  >
+                    <div className="cast-photo">
+                      {person.profile_path ? (
+                        <img
+                          src={`${IMAGE_BASE}${person.profile_path}`}
+                          alt={person.name}
+                          loading="lazy"
+                        />
+                      ) : (
+                        <div className="cast-photo-fallback">
+                          <span>
+                            {person.name?.charAt(0) || "?"}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="cast-copy">
+                      <strong>{person.name}</strong>
+
+                      {person.character && (
+                        <span>{person.character}</span>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>
@@ -140,16 +492,40 @@ export default function App() {
   const [error, setError] = useState("");
   const [selected, setSelected] = useState(null);
 
-  const endpoint = type === "movie" ? "/movie/popular" : "/tv/popular";
-  const heading = type === "movie" ? "Popular movies" : "Popular TV shows";
+  // Lock page scrolling while modal is open
+  useEffect(() => {
+    if (selected) {
+      document.body.classList.add("modal-open");
+    } else {
+      document.body.classList.remove("modal-open");
+    }
+
+    return () => {
+      document.body.classList.remove("modal-open");
+    };
+  }, [selected]);
+
+  const endpoint =
+    type === "movie"
+      ? "/movie/popular"
+      : "/tv/popular";
+
+  const heading =
+    type === "movie"
+      ? "Popular movies"
+      : "Popular TV shows";
 
   async function loadContent() {
     setLoading(true);
     setError("");
 
     try {
-      const data = await tmdbFetch(endpoint, { page: 1 });
+      const data = await tmdbFetch(endpoint, {
+        page: 1,
+      });
+
       const results = data.results || [];
+
       setItems(results);
       setFeatured(results[0] || null);
     } catch (err) {
@@ -168,28 +544,48 @@ export default function App() {
   }, [type]);
 
   const visibleItems = useMemo(
-    () => items.filter((item) => item.poster_path || item.backdrop_path),
+    () =>
+      items.filter(
+        (item) =>
+          item.poster_path ||
+          item.backdrop_path
+      ),
     [items]
   );
 
   return (
     <div className="app-shell">
       <header className="topbar">
-        <a className="brand" href="#" aria-label="Frame home">
-          <span className="brand-mark"><Sparkles size={17} /></span>
+        <a
+          className="brand"
+          href="#"
+          aria-label="Frame home"
+        >
+          <span className="brand-mark">
+            <Sparkles size={17} />
+          </span>
+
           <span>frame</span>
         </a>
 
-        <nav className="type-switcher" aria-label="Content type">
+        <nav
+          className="type-switcher"
+          aria-label="Content type"
+        >
           <button
-            className={type === "movie" ? "active" : ""}
+            className={
+              type === "movie" ? "active" : ""
+            }
             onClick={() => setType("movie")}
           >
             <Film size={16} />
             Movies
           </button>
+
           <button
-            className={type === "tv" ? "active" : ""}
+            className={
+              type === "tv" ? "active" : ""
+            }
             onClick={() => setType("tv")}
           >
             <Tv size={16} />
@@ -201,12 +597,26 @@ export default function App() {
       <main className="content">
         <div className="section-heading">
           <div>
-            <span className="eyebrow">{searchMode ? "Search results" : "Discover"}</span>
-            <h2>{searchMode ? `Results for “${query}”` : heading}</h2>
+            <span className="eyebrow">
+              {searchMode
+                ? "Search results"
+                : "Discover"}
+            </span>
+
+            <h2>
+              {searchMode
+                ? `Results for “${query}”`
+                : heading}
+            </h2>
           </div>
+
           {!searchMode && (
-            <button className="text-button" onClick={loadContent}>
-              Refresh <ChevronRight size={16} />
+            <button
+              className="text-button"
+              onClick={loadContent}
+            >
+              Refresh
+              <ChevronRight size={16} />
             </button>
           )}
         </div>
@@ -215,21 +625,35 @@ export default function App() {
           <div className="error-card">
             <div>
               <strong>Connect to TMDB</strong>
+
               <p>{error}</p>
+
               <p className="error-hint">
-                Add <code>VITE_TMDB_API_KEY=[insert key]</code> to your <code>.env</code> file, then restart the dev server.
+                Add{" "}
+                <code>
+                  VITE_TMDB_API_KEY=[insert key]
+                </code>{" "}
+                to your <code>.env</code> file, then
+                restart the dev server.
               </p>
             </div>
           </div>
         ) : loading ? (
           <div className="media-grid">
-            {Array.from({ length: 8 }).map((_, index) => (
-              <div className="skeleton-card" key={index}>
-                <div className="skeleton-poster" />
-                <div className="skeleton-line wide" />
-                <div className="skeleton-line" />
-              </div>
-            ))}
+            {Array.from({ length: 8 }).map(
+              (_, index) => (
+                <div
+                  className="skeleton-card"
+                  key={index}
+                >
+                  <div className="skeleton-poster" />
+
+                  <div className="skeleton-line wide" />
+
+                  <div className="skeleton-line" />
+                </div>
+              )
+            )}
           </div>
         ) : visibleItems.length ? (
           <div className="media-grid">
@@ -245,7 +669,9 @@ export default function App() {
         ) : (
           <div className="empty-state">
             <Search size={28} />
+
             <h3>No titles found</h3>
+
             <p>Try another search.</p>
           </div>
         )}
@@ -253,11 +679,18 @@ export default function App() {
         <footer>
           <span>Frame</span>
           <span>•</span>
-          <span>This product uses the TMDB API but is not endorsed or certified by TMDB.</span>
+          <span>
+            This product uses the TMDB API but is not
+            endorsed or certified by TMDB.
+          </span>
         </footer>
       </main>
 
-      <DetailsModal item={selected} type={type} onClose={() => setSelected(null)} />
+      <DetailsModal
+        item={selected}
+        type={type}
+        onClose={() => setSelected(null)}
+      />
     </div>
   );
 }
