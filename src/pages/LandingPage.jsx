@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { Clapperboard, LayoutGrid, Search, Sparkles, Tv } from 'lucide-react'
 import { useAuth } from '../auth/AuthContext'
+// import Footer from "./Footer";
 
 const FEATURES = [
   {
@@ -98,12 +99,6 @@ export default function LandingPage() {
         </section>
       </main>
 
-      <footer className="fa-landing__footer">
-        <p>
-          Movie and TV data provided by TMDB. This product uses the TMDB API but is not
-          endorsed or certified by TMDB.
-        </p>
-      </footer>
     </div>
   )
 }
