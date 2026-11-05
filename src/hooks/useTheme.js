@@ -1,36 +1,45 @@
 import { useEffect, useState } from "react";
 
-// Theme state for the app. Persisted in localStorage under "frame-theme".
-// Modes: "dark" | "light" | "auto" (auto follows the OS preference).
-// Returns { theme, setTheme, isDark }.
+const DEFAULT_THEME = "auto";
 
-const STORAGE_KEY = "frame-theme";
+function getPreferred(userId) {
+  if (!userId) return DEFAULT_THEME;
 
-function getPreferred() {
-  return localStorage.getItem(STORAGE_KEY) || "auto";
+  const saved = localStorage.getItem(`frame-theme-${userId}`);
+
+  return ["dark", "light", "auto"].includes(saved)
+    ? saved
+    : DEFAULT_THEME;
 }
 
 function getSystemPrefersDark() {
-  return (
-    window.matchMedia &&
-    window.matchMedia("(prefers-color-scheme: dark)").matches
-  );
+  return window.matchMedia("(prefers-color-scheme: dark)").matches;
 }
 
-export function useTheme() {
-  const [theme, setTheme] = useState(getPreferred);
+export function useTheme(userId) {
+  const [theme, setTheme] = useState(() => getPreferred(userId));
+
   const [systemPrefersDark, setSystemPrefersDark] = useState(
     getSystemPrefersDark
   );
 
-  // Save theme preference
+  // Load the correct preference when the account changes
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, theme);
-  }, [theme]);
+    setTheme(getPreferred(userId));
+  }, [userId]);
 
-  // Watch system theme changes when using auto
+  // Save preference for the currently logged-in account
   useEffect(() => {
-    const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
+    if (userId) {
+      localStorage.setItem(`frame-theme-${userId}`, theme);
+    }
+  }, [theme, userId]);
+
+  // Watch operating system theme changes
+  useEffect(() => {
+    const mediaQuery = window.matchMedia(
+      "(prefers-color-scheme: dark)"
+    );
 
     const handleChange = (event) => {
       setSystemPrefersDark(event.matches);
@@ -43,7 +52,9 @@ export function useTheme() {
     };
   }, []);
 
-  const isDark = theme === "dark" || (theme === "auto" && systemPrefersDark);
+  const isDark =
+    theme === "dark" ||
+    (theme === "auto" && systemPrefersDark);
 
   return { theme, setTheme, isDark };
 }
