@@ -19,7 +19,7 @@ import DetailsModal from "../components/DetailsModal";
 import MediaCard from "../components/MediaCard";
 import SpinModal from "../components/SpinModal";
 
-function BrowsePage({ theme, setTheme, isDark }) {
+function BrowsePage({ theme, setTheme }) {
   const [type, setType] = useState("movie");
   const [items, setItems] = useState([]);
   const [featured, setFeatured] = useState(null);
@@ -29,6 +29,31 @@ function BrowsePage({ theme, setTheme, isDark }) {
   const [error, setError] = useState("");
   const [selected, setSelected] = useState(null);
   const [spinOpen, setSpinOpen] = useState(false);
+  const [systemPrefersDark, setSystemPrefersDark] = useState(
+    () =>
+      window.matchMedia &&
+      window.matchMedia("(prefers-color-scheme: dark)").matches
+  );
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia(
+      "(prefers-color-scheme: dark)"
+    );
+
+    const handleChange = (event) => {
+      setSystemPrefersDark(event.matches);
+    };
+
+    mediaQuery.addEventListener("change", handleChange);
+
+    return () => {
+      mediaQuery.removeEventListener("change", handleChange);
+    };
+  }, []);
+
+  const isDark =
+    theme === "dark" ||
+    (theme === "auto" && systemPrefersDark);
 
   // Open the details modal for a title picked by the spin reel,
   // keeping the movie/tv type in sync with the picked item.
@@ -213,12 +238,8 @@ function BrowsePage({ theme, setTheme, isDark }) {
           title={`Theme: ${theme}`}
         >
           {theme === "dark" && <Moon size={18} />}
-
           {theme === "light" && <Sun size={18} />}
-
-          {theme === "auto" && (
-            <span className="auto-icon">A</span>
-          )}
+          {theme === "auto" && <span className="auto-icon">A</span>}
         </button>
       </header>
 
