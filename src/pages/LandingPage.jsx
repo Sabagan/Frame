@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { Clapperboard, LayoutGrid, Search, Sparkles, Tv } from 'lucide-react'
 import { useAuth } from '../auth/AuthContext'
-// import Footer from "./Footer";
+import Footer from "../components/Footer";
 
 const FEATURES = [
   {
@@ -32,7 +32,7 @@ export default function LandingPage() {
   const signedIn = !loading && Boolean(user)
 
   return (
-    <div className="fa-page">
+    <div className="fa-page fa-landing">
       <header className="fa-landing__nav">
         <Link to="/" className="fa-brand" aria-label="Frame home">
           <Clapperboard size={22} aria-hidden="true" />
@@ -98,7 +98,7 @@ export default function LandingPage() {
           </ul>
         </section>
       </main>
-
+      <Footer />
     </div>
   )
 }
