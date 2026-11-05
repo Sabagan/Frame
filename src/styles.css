@@ -1954,3 +1954,25 @@ footer span:first-child {
   font-size: 0.9rem;
   opacity: 0.65;
 }
+
+/* Rotten Tomatoes reviews link */
+.reviews-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 18px;
+  padding: 10px 15px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background 0.2s ease;
+}
+
+.reviews-button:hover {
+  background: var(--accent);
+  color: #111;
+}

@@ -242,6 +242,8 @@ function DetailsModal({ item, type, onClose }) {
   const title = getTitle(item, type);
   const date = getDate(item, type);
 
+  const rottenTomatoesUrl = `https://www.rottentomatoes.com/search?search=${encodeURIComponent(title)}`;
+
   const description =
     item.overview || "No overview is available for this title.";
 
@@ -325,8 +327,16 @@ function DetailsModal({ item, type, onClose }) {
           </div>
 
           {/* Description */}
-          {/* Description */}
           <p>{description}</p>
+
+          <a
+            className="reviews-button"
+            href={rottenTomatoesUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Read reviews on Rotten Tomatoes ↗
+          </a>
 
           {/* Where to Watch */}
           <div className="providers-section">
