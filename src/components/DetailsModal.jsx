@@ -16,6 +16,11 @@ function DetailsModal({ item, type, onClose }) {
   const [translations, setTranslations] = useState([]);
   const [translationsLoading, setTranslationsLoading] = useState(true);
 
+  const [watchProviders, setWatchProviders] = useState(null);
+  const [providersLoading, setProvidersLoading] = useState(true);
+
+  const REGION = "CA";
+
   // Load full title details
   useEffect(() => {
     if (!item) return;
@@ -49,8 +54,45 @@ function DetailsModal({ item, type, onClose }) {
     };
   }, [item, type]);
 
+  // Load streaming providers
+  useEffect(() => {
+    if (!item) return;
+
+    let cancelled = false;
+
+    async function loadProviders() {
+      setProvidersLoading(true);
+      setWatchProviders(null);
+
+      try {
+        const data = await tmdbFetch(
+          `/${type}/${item.id}/watch/providers`
+        );
+
+        if (!cancelled) {
+          setWatchProviders(data.results?.[REGION] || null);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setWatchProviders(null);
+        }
+      } finally {
+        if (!cancelled) {
+          setProvidersLoading(false);
+        }
+      }
+    }
+
+    loadProviders();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [item, type]);
+
   // Load trailer
   useEffect(() => {
+
     if (!item) return;
 
     let cancelled = false;
@@ -187,8 +229,20 @@ function DetailsModal({ item, type, onClose }) {
 
   if (!item) return null;
 
+  const availableProviders = watchProviders
+  ? [
+      ...new Map(
+        ["flatrate", "free", "ads"]
+          .flatMap((key) => watchProviders[key] || [])
+          .map((provider) => [provider.provider_id, provider])
+      ).values(),
+    ]
+  : [];
+
   const title = getTitle(item, type);
   const date = getDate(item, type);
+
+  const rottenTomatoesUrl = `https://www.rottentomatoes.com/search?search=${encodeURIComponent(title)}`;
 
   const description =
     item.overview || "No overview is available for this title.";
@@ -274,6 +328,44 @@ function DetailsModal({ item, type, onClose }) {
 
           {/* Description */}
           <p>{description}</p>
+
+          <a
+            className="reviews-button"
+            href={rottenTomatoesUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Read reviews on Rotten Tomatoes ↗
+          </a>
+
+          {/* Where to Watch */}
+          <div className="providers-section">
+            <span className="production-label">Where to watch</span>
+
+            {providersLoading ? (
+              <p className="providers-message">Loading...</p>
+            ) : availableProviders.length > 0 ? (
+              <div className="providers-list">
+                {availableProviders.map((provider) => (
+                  <div
+                    className="provider-icon"
+                    key={provider.provider_id}
+                    title={provider.provider_name}
+                  >
+                    <img
+                      src={`${IMAGE_BASE}${provider.logo_path}`}
+                      alt={provider.provider_name}
+                      loading="lazy"
+                    />
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="providers-message">
+                No streaming services found.
+              </p>
+            )}
+          </div>
 
           {/* Languages */}
           {!detailsLoading && details?.spoken_languages?.length > 0 && (
