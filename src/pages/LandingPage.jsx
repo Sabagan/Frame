@@ -98,7 +98,6 @@ export default function LandingPage() {
           </ul>
         </section>
       </main>
-      <Footer />
     </div>
   )
 }

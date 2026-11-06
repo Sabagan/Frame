@@ -373,15 +373,6 @@ function BrowsePage({ theme, setTheme }) {
             <p>Try another search.</p>
           </div>
         )}
-
-        <footer>
-          <span>Frame</span>
-          <span>•</span>
-          <span>
-            This product uses the TMDB API but is not
-            endorsed or certified by TMDB.
-          </span>
-        </footer>
       </main>
 
       <DetailsModal
