@@ -6,9 +6,13 @@ export default defineConfig({
   fullyParallel: true,
   retries: process.env.CI ? 2 : 0,
   workers: process.env.CI ? 1 : undefined,
-  // Console output plus a self-contained HTML report written to
-  // playwright-report/ after every run.
-  reporter: [['list'], ['html', { outputFolder: 'playwright-report', open: 'never' }]],
+  // Console output, a self-contained HTML report, and a Markdown table listing
+  // every test in the run (pass/fail plus timings, retries and errors).
+  reporter: [
+    ['list'],
+    ['html', { outputFolder: 'playwright-report', open: 'never' }],
+    ['./tests/reporters/markdown-reporter.js', { outputFile: 'playwright-report/test-report.md' }],
+  ],
   use: {
     baseURL: 'http://localhost:5173',
     headless: true,

@@ -318,11 +318,16 @@ Firebase Authentication manages user identity. The React application is responsi
 > If guest users need to retain their data after creating an account, implement [account linking](https://firebase.google.com/docs/auth/web/account-linking).
 
 ## Testing
-Run all Playwright test using:
-`npx playwright test`
+Run the full Playwright suite (121 tests across 7 spec files) using:
+`npm run test:e2e`
 
 Each run writes an HTML report to `playwright-report/index.html`. Open it with:
 `npx playwright show-report`
+
+`npx playwright show-report` only opens the saved report from the last run — it does not run any tests. A filtered run such as `npx playwright test tests/password.login.spec.js` therefore leaves a report containing only those tests. To run every spec and open the report in one step, use:
+`npm run test:report`
+
+Each run also writes a Markdown report to `playwright-report/test-report.md`. It lists every test in the run — including skipped ones — in a table with its pass/fail status, duration, attempts, spec location and notes, plus a summary, a per-file breakdown, full failure output, retried and skipped tests, the five slowest tests, and the environment the run used. Both reports describe the same run, so a full-suite report lists all 121 tests. Both reports are uploaded as the `playwright-report` artifact by the E2E workflow.
 
 ## 🧪 Troubleshooting
 

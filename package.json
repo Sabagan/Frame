@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:report": "playwright test && playwright show-report"
   },
   "dependencies": {
     "firebase": "^13.0.0",
