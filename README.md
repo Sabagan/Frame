@@ -321,6 +321,9 @@ Firebase Authentication manages user identity. The React application is responsi
 Run all Playwright test using:
 `npx playwright test`
 
+Each run writes an HTML report to `playwright-report/index.html`. Open it with:
+`npx playwright show-report`
+
 ## 🧪 Troubleshooting
 
 | Problem | Solutions |

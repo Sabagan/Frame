@@ -35,10 +35,12 @@ jobs:
           TEST_PASSWORD: ${{ secrets.TEST_PASSWORD }}
         run: npx playwright test
 
-      - name: Upload traces on failure
-        if: failure()
+      - name: Upload test report
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-traces
-          path: test-results/
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
           retention-days: 7
