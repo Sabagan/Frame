@@ -101,16 +101,6 @@ export default function LoginPage() {
           error={shownError('password')}
         />
 
-        <label className="fa-check">
-          <input
-            type="checkbox"
-            name="remember"
-            checked={values.remember}
-            onChange={handleChange}
-          />
-          <span>Remember me on this device</span>
-        </label>
-
         <Button type="submit" loading={busy === 'email'} disabled={disabled}>
           Log in
         </Button>

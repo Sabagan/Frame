@@ -26,20 +26,27 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     if (!auth) return undefined
 
-    return onAuthStateChanged(auth, async (nextUser) => {
+    let requestId = 0
+
+    const unsubscribe = onAuthStateChanged(auth, async (nextUser) => {
+      const currentRequest = ++requestId
+
       setUser(nextUser)
       setLoading(false)
       setThemePreferenceState('auto')
 
-      // Guest users don't have a saved account theme.
       if (!nextUser || nextUser.isAnonymous || !db) return
 
       try {
         const themeRef = doc(db, 'users', nextUser.uid)
         const snapshot = await getDoc(themeRef)
 
-        // Don't apply an old user's preference if the account changed.
-        if (auth.currentUser?.uid !== nextUser.uid) return
+        if (
+          currentRequest !== requestId ||
+          auth.currentUser?.uid !== nextUser.uid
+        ) {
+          return
+        }
 
         const savedTheme = snapshot.data()?.themePreference
 
@@ -50,21 +57,31 @@ export function AuthProvider({ children }) {
         console.error('Could not load theme preference:', error)
       }
     })
+
+    return () => {
+      requestId++
+      unsubscribe()
+    }
   }, [])
 
-  async function setThemePreference(theme) {
-    if (!VALID_THEMES.includes(theme)) return
+  async function setThemePreference(themeOrUpdater) {
+    const nextTheme =
+      typeof themeOrUpdater === 'function'
+        ? themeOrUpdater(themePreference)
+        : themeOrUpdater
 
-    // Apply the change immediately.
-    setThemePreferenceState(theme)
+    if (!VALID_THEMES.includes(nextTheme)) return
 
-    // Only save preferences for signed-in, non-guest accounts.
-    if (!user || user.isAnonymous || !db) return
+    setThemePreferenceState(nextTheme)
+
+    const currentUser = auth?.currentUser
+
+    if (!currentUser || currentUser.isAnonymous || !db) return
 
     try {
       await setDoc(
-        doc(db, 'users', user.uid),
-        { themePreference: theme },
+        doc(db, 'users', currentUser.uid),
+        { themePreference: nextTheme },
         { merge: true },
       )
     } catch (error) {
@@ -89,7 +106,11 @@ export function AuthProvider({ children }) {
     [user, loading, themePreference],
   )
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
+  return (
+    <AuthContext.Provider value={value}>
+      {children}
+    </AuthContext.Provider>
+  )
 }
 
 export function useAuth() {
