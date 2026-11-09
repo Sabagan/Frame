@@ -319,7 +319,11 @@ Firebase Authentication manages user identity. The React application is responsi
 
 ## Testing
 Run the full Playwright suite (121 tests across 7 spec files) using:
-`npm run test:e2e`
+```bash
+npm run test:e2e
+npx playwright test
+```
+
 
 Each run writes an HTML report to `playwright-report/index.html`. Open it with:
 `npx playwright show-report`
