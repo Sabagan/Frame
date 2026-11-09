@@ -241,6 +241,9 @@ Before starting, install the following:
     VITE_FIREBASE_AUTH_DOMAIN=your-project.firebaseapp.com
     VITE_FIREBASE_PROJECT_ID=your-project-id
     VITE_FIREBASE_APP_ID=your-firebase-app-id
+
+    TEST_EMAIL=loginEmail
+    TEST_PASSWORD=loginPassword
     ```
 
     Replace all placeholders with the actual values from your TMDB and Firebase projects.
