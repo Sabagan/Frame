@@ -26,6 +26,15 @@ export const test = base.extend({
 })
 
 function readTestCredentials() {
+  // First, check environment variables (GutHub Actions, CI, etc.)
+  const emailFromEnv = process.env.TEST_EMAIL
+  const passwordFromEnv = process.env.TEST_PASSWORD
+
+  if (emailFromEnv && passwordFromEnv) {
+    return { email: emailFromEnv, password: passwordFromEnv }
+  }
+
+  // Fall back to local .env file
   try {
     const env = readFileSync(resolve(process.cwd(), '.env'), 'utf8')
     const email = env.match(/^TEST_EMAIL=(.*)$/m)?.[1]?.trim()
@@ -45,7 +54,7 @@ export async function signIn(page) {
   const creds = readTestCredentials()
   if (!creds) {
     throw new Error(
-      'Guest sign-in failed and no TEST_EMAIL/TEST_PASSWORD found in .env to fall back on.',
+      'Guest sign-in failed and no TEST_EMAIL/TEST_PASSWORD found. Check GitHub Actions or your local .env file.',
     )
   }
 
