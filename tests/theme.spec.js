@@ -45,6 +45,7 @@ async function expectedShellClass(page, theme) {
 }
 
 async function expectTheme(page, theme) {
+  await page.waitForTimeout(250);
   await expect(page.locator(TOGGLE)).toHaveAttribute('aria-label', labelFor(theme));
   await expect(
     page.locator(`.app-shell.${await expectedShellClass(page, theme)}`),
