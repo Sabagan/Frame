@@ -37,6 +37,14 @@ async function expectUrlSoon(page, pattern) {
 // which case tests like "trending movies are live" skip politely.
 export function getTmdbToken() {
   try {
+    // GitHub Actions / CI environment variables
+    const envKey = process.env.VITE_TMDB_API_KEY?.trim();
+
+    if (envKey && envKey !== '[insert key]') {
+      return envKey;
+    }
+
+    // Local development fallback
     const env = readFileSync(resolve(process.cwd(), '.env'), 'utf8');
     const match = env.match(/^VITE_TMDB_API_KEY=(.*)$/m);
     const key = match ? match[1].trim() : '';
